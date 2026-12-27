@@ -353,4 +353,91 @@ QLabel#PageIndicator {
     font-size: 14px;
     font-weight: bold;
 }
+
+/* Mode Switcher & Language Toggle */
+QPushButton#ModeBtn {
+    background-color: #F6EFE0;
+    color: #3B2819;
+    border: 1.5px solid #B59569;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QPushButton#ModeBtn:hover {
+    background-color: #EFE1C3;
+    border-color: #7D562C;
+}
+
+QPushButton#ModeBtn:checked {
+    background-color: #8F2D1E;
+    color: #FFFBF2;
+    border-color: #631B10;
+}
+
+QPushButton#LangToggleBtn {
+    background-color: #3D2718;
+    color: #FAF4E6;
+    border: 1.5px solid #23150B;
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    min-width: 78px;
+}
+
+QPushButton#LangToggleBtn:hover {
+    background-color: #563823;
+}
+
+/* Arena Mode */
+QFrame#ArenaFrame {
+    background-color: #261A12;
+    border: 3px solid #6E4A2C;
+    border-radius: 14px;
+    padding: 6px;
+}
+
+QLabel#ArenaVideo {
+    background-color: #141117;
+    border-radius: 9px;
+    color: #E8DEC8;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QFrame#ArenaControlPanel {
+    background-color: #F6EFE0;
+    border: 2px solid #BFA47B;
+    border-radius: 12px;
+}
+
+QFrame#ArenaHudCard {
+    background-color: #FBF6EA;
+    border: 1.5px solid #C5AD86;
+    border-radius: 9px;
+}
+
+QLabel#ArenaHudValue {
+    color: #23160D;
+    font-family: "Georgia", "Palatino Linotype", serif;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QPushButton#QuickFxBtn {
+    background-color: #FBF6EA;
+    color: #2B1D12;
+    border: 1.5px solid #BFA47B;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QPushButton#QuickFxBtn:hover {
+    background-color: #EFE2C6;
+}
 """

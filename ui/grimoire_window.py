@@ -1,4 +1,4 @@
-"""Two-page open Grimoire window for Vox Arcana Phase 1."""
+"""Main window for Vox Arcana: Phase 1 Grimoire + Phase 2 Bilingual & Live AR Arena."""
 
 from __future__ import annotations
 
@@ -19,12 +19,15 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSpacerItem,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from core.audio_listener import AudioListenerThread, check_voice_availability
+from core.i18n import I18n
 from core.spell_matcher import SpellMatcher, SpellMatchResult
+from ui.arena_window import ArenaWidget
 from ui.styles import GRIMOIRE_QSS, get_element_style
 
 ELEMENTS = ["All", "Fire", "Ice", "Lightning", "Earth", "Shadow"]
@@ -40,28 +43,29 @@ def load_spells(spells_path: Path) -> list[dict[str, Any]]:
 
 
 class GrimoireWindow(QMainWindow):
-    """Main two-page open spellbook window with fuzzy pronunciation testing."""
+    """Main window hosting the two-page Grimoire spellbook and Live AR Arena."""
 
     def __init__(self, spells_path: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Vox Arcana — The Grimoire (Phase 1)")
-        self.resize(1160, 770)
-        self.setMinimumSize(980, 670)
+        self.resize(1200, 800)
+        self.setMinimumSize(1000, 690)
         self.setStyleSheet(GRIMOIRE_QSS)
 
+        self.i18n = I18n(lang="en")
         self.all_spells: list[dict[str, Any]] = load_spells(spells_path)
         self.filtered_spells: list[dict[str, Any]] = list(self.all_spells)
         self.current_index: int = 0
         self.current_element: str = "All"
+        self.current_mode: str = "grimoire"
         self.matcher = SpellMatcher(self.all_spells)
 
         self.voice_available, self.voice_status_message = check_voice_availability()
         self.listener_thread: AudioListenerThread | None = None
+        self.last_match_result: SpellMatchResult | None = None
 
         self._build_ui()
         self._bind_shortcuts()
-        self._update_voice_status_ui()
-        self._render_current_spell()
+        self.retranslate_ui()
 
     # ------------------------------------------------------------------
     # UI Construction
@@ -72,54 +76,94 @@ class GrimoireWindow(QMainWindow):
 
         root_layout = QVBoxLayout(central)
         root_layout.setContentsMargins(26, 18, 26, 18)
-        root_layout.setSpacing(14)
+        root_layout.setSpacing(12)
 
         root_layout.addLayout(self._build_header())
-        root_layout.addLayout(self._build_filter_bar())
-        root_layout.addWidget(self._build_open_book(), stretch=1)
-        root_layout.addLayout(self._build_navigation_footer())
+
+        self.stack = QStackedWidget()
+        self.grimoire_page = self._build_grimoire_view()
+        self.arena_widget = ArenaWidget(
+            spells=self.all_spells,
+            matcher=self.matcher,
+            i18n=self.i18n,
+            voice_available=self.voice_available,
+            parent=self,
+        )
+        self.stack.addWidget(self.grimoire_page)
+        self.stack.addWidget(self.arena_widget)
+        root_layout.addWidget(self.stack, stretch=1)
 
     def _build_header(self) -> QHBoxLayout:
         header = QHBoxLayout()
-        header.setSpacing(12)
+        header.setSpacing(10)
 
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
-        title = QLabel("VOX ARCANA  ·  THE GRIMOIRE", objectName="AppTitle")
-        subtitle = QLabel(
-            "Offline Voice-Activated Spellcasting Duel — Phase 1: Spellbook & Pronunciation Matcher",
-            objectName="AppSubtitle",
-        )
-        title_col.addWidget(title)
-        title_col.addWidget(subtitle)
+        self.app_title_label = QLabel("", objectName="AppTitle")
+        self.app_subtitle_label = QLabel("", objectName="AppSubtitle")
+        title_col.addWidget(self.app_title_label)
+        title_col.addWidget(self.app_subtitle_label)
         header.addLayout(title_col)
 
         header.addStretch(1)
 
+        # Mode switcher (Grimoire / Arena)
+        self.mode_group = QButtonGroup(self)
+        self.mode_group.setExclusive(True)
+
+        self.grimoire_mode_btn = QPushButton("", objectName="ModeBtn")
+        self.grimoire_mode_btn.setCheckable(True)
+        self.grimoire_mode_btn.setChecked(True)
+        self.grimoire_mode_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.grimoire_mode_btn.clicked.connect(lambda: self._switch_mode("grimoire"))
+
+        self.arena_mode_btn = QPushButton("", objectName="ModeBtn")
+        self.arena_mode_btn.setCheckable(True)
+        self.arena_mode_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.arena_mode_btn.clicked.connect(lambda: self._switch_mode("arena"))
+
+        self.mode_group.addButton(self.grimoire_mode_btn)
+        self.mode_group.addButton(self.arena_mode_btn)
+        header.addWidget(self.grimoire_mode_btn)
+        header.addWidget(self.arena_mode_btn)
+
+        # Language toggle (TR / EN)
+        self.lang_toggle_btn = QPushButton("EN / TR", objectName="LangToggleBtn")
+        self.lang_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lang_toggle_btn.clicked.connect(self._on_toggle_language)
+        header.addWidget(self.lang_toggle_btn)
+
+        # Voice status pill
         self.voice_status_pill = QLabel("", objectName="VoiceStatusPill")
         self.voice_status_pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header.addWidget(self.voice_status_pill)
 
         return header
 
+    def _build_grimoire_view(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+
+        layout.addLayout(self._build_filter_bar())
+        layout.addWidget(self._build_open_book(), stretch=1)
+        layout.addLayout(self._build_navigation_footer())
+        return page
+
     def _build_filter_bar(self) -> QHBoxLayout:
         bar = QHBoxLayout()
         bar.setSpacing(8)
 
-        label = QLabel("ELEMENT FILTER:", objectName="SectionLabel")
-        bar.addWidget(label)
+        self.filter_label = QLabel("", objectName="SectionLabel")
+        bar.addWidget(self.filter_label)
 
         self.filter_group = QButtonGroup(self)
         self.filter_group.setExclusive(True)
         self.filter_buttons: dict[str, QPushButton] = {}
 
         for element in ELEMENTS:
-            count = (
-                len(self.all_spells)
-                if element == "All"
-                else sum(1 for s in self.all_spells if s["element"] == element)
-            )
-            btn = QPushButton(f"{element} ({count})", objectName="FilterBtn")
+            btn = QPushButton("", objectName="FilterBtn")
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             if element == "All":
@@ -159,23 +203,20 @@ class GrimoireWindow(QMainWindow):
         layout.setContentsMargins(32, 26, 30, 26)
         layout.setSpacing(14)
 
-        # Kicker row
         top_row = QHBoxLayout()
-        self.left_kicker = QLabel("FOLIO I", objectName="PageKicker")
-        self.type_badge = QLabel("ATTACK", objectName="TypeBadge")
+        self.left_kicker = QLabel("", objectName="PageKicker")
+        self.type_badge = QLabel("", objectName="TypeBadge")
         top_row.addWidget(self.left_kicker)
         top_row.addStretch(1)
         top_row.addWidget(self.type_badge)
         layout.addLayout(top_row)
 
-        # Spell title
-        self.spell_name_label = QLabel("Ignis Maxima", objectName="SpellTitle")
+        self.spell_name_label = QLabel("", objectName="SpellTitle")
         self.spell_name_label.setWordWrap(True)
         layout.addWidget(self.spell_name_label)
 
-        # Element badge
         badge_row = QHBoxLayout()
-        self.element_badge = QLabel("FIRE · IGNIS")
+        self.element_badge = QLabel("")
         self.element_badge.setSizePolicy(
             QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed
         )
@@ -185,47 +226,40 @@ class GrimoireWindow(QMainWindow):
 
         layout.addSpacing(4)
 
-        # BIG phonetic pronunciation guide
         pron_box = QFrame(objectName="PronunciationBox")
         pron_layout = QVBoxLayout(pron_box)
         pron_layout.setContentsMargins(18, 18, 18, 18)
         pron_layout.setSpacing(6)
 
-        pron_header = QLabel("PHONETIC PRONUNCIATION GUIDE (TR)", objectName="SectionLabel")
-        pron_header.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.pronunciation_label = QLabel("İg-nis Mak-si-ma", objectName="PronunciationText")
+        self.pron_header_label = QLabel("", objectName="SectionLabel")
+        self.pron_header_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.pronunciation_label = QLabel("", objectName="PronunciationText")
         self.pronunciation_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.pronunciation_label.setWordWrap(True)
-        pron_hint = QLabel(
-            "Speak clearly and emphasize each syllable for the highest match confidence.",
-            objectName="PronunciationHint",
-        )
-        pron_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        pron_hint.setWordWrap(True)
+        self.pron_hint_label = QLabel("", objectName="PronunciationHint")
+        self.pron_hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.pron_hint_label.setWordWrap(True)
 
-        pron_layout.addWidget(pron_header)
+        pron_layout.addWidget(self.pron_header_label)
         pron_layout.addWidget(self.pronunciation_label)
-        pron_layout.addWidget(pron_hint)
+        pron_layout.addWidget(self.pron_hint_label)
         layout.addWidget(pron_box)
 
-        # Power Bar
         power_header = QHBoxLayout()
-        power_title = QLabel("ARCANE POWER", objectName="SectionLabel")
-        self.power_value_label = QLabel("88 / 100", objectName="MetricValue")
-        power_header.addWidget(power_title)
+        self.power_title_label = QLabel("", objectName="SectionLabel")
+        self.power_value_label = QLabel("", objectName="MetricValue")
+        power_header.addWidget(self.power_title_label)
         power_header.addStretch(1)
         power_header.addWidget(self.power_value_label)
         layout.addLayout(power_header)
 
         self.power_bar = QProgressBar(objectName="PowerBar")
         self.power_bar.setRange(0, 100)
-        self.power_bar.setFormat("%v Power")
         layout.addWidget(self.power_bar)
 
-        # Elemental Affinity (Strong vs / Weak vs)
         layout.addSpacing(4)
-        affinity_title = QLabel("ELEMENTAL AFFINITY", objectName="SectionLabel")
-        layout.addWidget(affinity_title)
+        self.affinity_title_label = QLabel("", objectName="SectionLabel")
+        layout.addWidget(self.affinity_title_label)
 
         affinity_row = QHBoxLayout()
         affinity_row.setSpacing(12)
@@ -237,10 +271,10 @@ class GrimoireWindow(QMainWindow):
         strong_layout = QVBoxLayout(strong_card)
         strong_layout.setContentsMargins(12, 10, 12, 10)
         strong_layout.setSpacing(3)
-        strong_kicker = QLabel("STRONG AGAINST", objectName="SectionLabel")
-        self.strong_label = QLabel("Ice")
+        self.strong_kicker_label = QLabel("", objectName="SectionLabel")
+        self.strong_label = QLabel("")
         self.strong_label.setStyleSheet("color: #1F5B22; font-size: 15px; font-weight: bold;")
-        strong_layout.addWidget(strong_kicker)
+        strong_layout.addWidget(self.strong_kicker_label)
         strong_layout.addWidget(self.strong_label)
 
         weak_card = QFrame()
@@ -250,10 +284,10 @@ class GrimoireWindow(QMainWindow):
         weak_layout = QVBoxLayout(weak_card)
         weak_layout.setContentsMargins(12, 10, 12, 10)
         weak_layout.setSpacing(3)
-        weak_kicker = QLabel("WEAK AGAINST", objectName="SectionLabel")
-        self.weak_label = QLabel("Shadow")
+        self.weak_kicker_label = QLabel("", objectName="SectionLabel")
+        self.weak_label = QLabel("")
         self.weak_label.setStyleSheet("color: #8C2318; font-size: 15px; font-weight: bold;")
-        weak_layout.addWidget(weak_kicker)
+        weak_layout.addWidget(self.weak_kicker_label)
         weak_layout.addWidget(self.weak_label)
 
         affinity_row.addWidget(strong_card, stretch=1)
@@ -264,11 +298,9 @@ class GrimoireWindow(QMainWindow):
             QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
         )
 
-        # Left page footer
         self.left_page_num = QLabel("— 1 —", objectName="PageKicker")
         self.left_page_num.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.left_page_num)
-
         return page
 
     def _build_right_page(self) -> QFrame:
@@ -277,63 +309,54 @@ class GrimoireWindow(QMainWindow):
         layout.setContentsMargins(30, 26, 32, 26)
         layout.setSpacing(13)
 
-        # Kicker
-        right_kicker = QLabel("LORE & INCANTATION TRIAL", objectName="PageKicker")
-        layout.addWidget(right_kicker)
+        self.right_kicker_label = QLabel("", objectName="PageKicker")
+        layout.addWidget(self.right_kicker_label)
 
-        # Lore box (Turkish description)
         lore_box = QFrame(objectName="LoreBox")
         lore_layout = QVBoxLayout(lore_box)
         lore_layout.setContentsMargins(16, 14, 16, 14)
         lore_layout.setSpacing(6)
-        lore_header = QLabel("GRIMOIRE LORE (TR)", objectName="SectionLabel")
+        self.lore_header_label = QLabel("", objectName="SectionLabel")
         self.lore_label = QLabel("", objectName="LoreText")
         self.lore_label.setWordWrap(True)
-        lore_layout.addWidget(lore_header)
+        lore_layout.addWidget(self.lore_header_label)
         lore_layout.addWidget(self.lore_label)
         layout.addWidget(lore_box)
 
-        # Difficulty stars row
         diff_row = QHBoxLayout()
-        diff_title = QLabel("DIFFICULTY:", objectName="SectionLabel")
-        self.difficulty_stars = QLabel("★ ★ ★ ☆ ☆", objectName="DifficultyStars")
-        self.difficulty_value = QLabel("3 / 5", objectName="DifficultyValue")
-        diff_row.addWidget(diff_title)
+        self.diff_title_label = QLabel("", objectName="SectionLabel")
+        self.difficulty_stars = QLabel("", objectName="DifficultyStars")
+        self.difficulty_value = QLabel("", objectName="DifficultyValue")
+        diff_row.addWidget(self.diff_title_label)
         diff_row.addSpacing(8)
         diff_row.addWidget(self.difficulty_stars)
         diff_row.addStretch(1)
         diff_row.addWidget(self.difficulty_value)
         layout.addLayout(diff_row)
 
-        # Test Pronunciation Panel
         test_panel = QFrame(objectName="TestPanel")
         test_layout = QVBoxLayout(test_panel)
         test_layout.setContentsMargins(16, 14, 16, 14)
         test_layout.setSpacing(10)
 
-        panel_title = QLabel("TEST PRONUNCIATION", objectName="SectionLabel")
-        test_layout.addWidget(panel_title)
+        self.test_panel_title = QLabel("", objectName="SectionLabel")
+        test_layout.addWidget(self.test_panel_title)
 
         self.notice_banner = QLabel("", objectName="NoticeBanner")
         self.notice_banner.setWordWrap(True)
         test_layout.addWidget(self.notice_banner)
 
-        # Primary button row
-        self.test_btn = QPushButton("🎤  Test Pronunciation", objectName="TestPronunciationBtn")
+        self.test_btn = QPushButton("", objectName="TestPronunciationBtn")
         self.test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.test_btn.clicked.connect(self._on_test_pronunciation_clicked)
         test_layout.addWidget(self.test_btn)
 
-        # Simulated text input row
         sim_row = QHBoxLayout()
         sim_row.setSpacing(8)
         self.sim_input = QLineEdit(objectName="SimulatedInput")
-        self.sim_input.setPlaceholderText(
-            "Type or simulate spoken text (e.g. 'ignis maksma')..."
-        )
         self.sim_input.returnPressed.connect(self._on_check_simulated_text)
 
-        self.check_text_btn = QPushButton("Check Text", objectName="CheckTextBtn")
+        self.check_text_btn = QPushButton("", objectName="CheckTextBtn")
         self.check_text_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.check_text_btn.clicked.connect(self._on_check_simulated_text)
 
@@ -341,20 +364,15 @@ class GrimoireWindow(QMainWindow):
         sim_row.addWidget(self.check_text_btn)
         test_layout.addLayout(sim_row)
 
-        # Result Card
         self.result_card = QFrame(objectName="ResultCard")
         res_layout = QVBoxLayout(self.result_card)
         res_layout.setContentsMargins(14, 12, 14, 12)
         res_layout.setSpacing(8)
 
         res_top = QHBoxLayout()
-        res_title = QLabel("MATCH RESULT", objectName="SectionLabel")
-        self.pass_fail_badge = QLabel("AWAITING INPUT")
-        self.pass_fail_badge.setStyleSheet(
-            "padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; "
-            "background-color: #E5DCCB; color: #5C432E; border: 1px solid #BFA882;"
-        )
-        res_top.addWidget(res_title)
+        self.result_title_label = QLabel("", objectName="SectionLabel")
+        self.pass_fail_badge = QLabel("")
+        res_top.addWidget(self.result_title_label)
         res_top.addStretch(1)
         res_top.addWidget(self.pass_fail_badge)
         res_layout.addLayout(res_top)
@@ -362,20 +380,17 @@ class GrimoireWindow(QMainWindow):
         metrics_row = QHBoxLayout()
         metrics_row.setSpacing(12)
 
-        self.recognized_label = QLabel("Recognized: —", objectName="MetricValue")
+        self.recognized_label = QLabel("", objectName="MetricValue")
         self.recognized_label.setWordWrap(True)
-        self.distance_label = QLabel("Distance: —", objectName="MetricValue")
-        self.confidence_label = QLabel("Confidence: —", objectName="MetricValue")
+        self.distance_label = QLabel("", objectName="MetricValue")
+        self.confidence_label = QLabel("", objectName="MetricValue")
 
         metrics_row.addWidget(self.recognized_label, stretch=2)
         metrics_row.addWidget(self.distance_label, stretch=1)
         metrics_row.addWidget(self.confidence_label, stretch=1)
         res_layout.addLayout(metrics_row)
 
-        self.result_message = QLabel(
-            "Press 'Test Pronunciation' or enter text above to evaluate your incantation.",
-            objectName="ResultMessage",
-        )
+        self.result_message = QLabel("", objectName="ResultMessage")
         self.result_message.setWordWrap(True)
         res_layout.addWidget(self.result_message)
 
@@ -386,25 +401,23 @@ class GrimoireWindow(QMainWindow):
             QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
         )
 
-        # Right page footer
         self.right_page_num = QLabel("— 2 —", objectName="PageKicker")
         self.right_page_num.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.right_page_num)
-
         return page
 
     def _build_navigation_footer(self) -> QHBoxLayout:
         footer = QHBoxLayout()
         footer.setSpacing(14)
 
-        self.prev_btn = QPushButton("←  Previous Page", objectName="NavBtn")
+        self.prev_btn = QPushButton("", objectName="NavBtn")
         self.prev_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.prev_btn.clicked.connect(self._go_previous)
 
-        self.page_indicator = QLabel("Page 1 of 25", objectName="PageIndicator")
+        self.page_indicator = QLabel("", objectName="PageIndicator")
         self.page_indicator.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.next_btn = QPushButton("Next Page  →", objectName="NavBtn")
+        self.next_btn = QPushButton("", objectName="NavBtn")
         self.next_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.next_btn.clicked.connect(self._go_next)
 
@@ -413,7 +426,6 @@ class GrimoireWindow(QMainWindow):
         footer.addWidget(self.page_indicator)
         footer.addStretch(1)
         footer.addWidget(self.next_btn)
-
         return footer
 
     def _bind_shortcuts(self) -> None:
@@ -421,52 +433,121 @@ class GrimoireWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key.Key_Right), self, activated=self._go_next)
 
     # ------------------------------------------------------------------
+    # Language & Mode Switching
+    # ------------------------------------------------------------------
+    def _on_toggle_language(self) -> None:
+        self.i18n.toggle()
+        self.retranslate_ui()
+
+    def _switch_mode(self, mode: str) -> None:
+        if mode == self.current_mode:
+            return
+        self.current_mode = mode
+        if mode == "arena":
+            self._stop_listener_if_running()
+            self.stack.setCurrentWidget(self.arena_widget)
+            self.arena_widget.start_arena()
+        else:
+            self.arena_widget.stop_arena()
+            self.stack.setCurrentWidget(self.grimoire_page)
+        self._update_header_title()
+
+    def _update_header_title(self) -> None:
+        key = "app_title_arena" if self.current_mode == "arena" else "app_title"
+        self.app_title_label.setText(self.i18n.t(key))
+
+    def retranslate_ui(self) -> None:
+        t = self.i18n.t
+        self.setWindowTitle(t("window_title"))
+        self._update_header_title()
+        self.app_subtitle_label.setText(t("app_subtitle"))
+
+        self.grimoire_mode_btn.setText(t("mode_grimoire"))
+        self.arena_mode_btn.setText(t("mode_arena"))
+        self.lang_toggle_btn.setText("🇹🇷 TR" if self.i18n.lang == "en" else "🇬🇧 EN")
+        self.lang_toggle_btn.setToolTip(t("lang_toggle_tooltip"))
+
+        self.filter_label.setText(t("element_filter"))
+        for element, btn in self.filter_buttons.items():
+            count = (
+                len(self.all_spells)
+                if element == "All"
+                else sum(1 for s in self.all_spells if s["element"] == element)
+            )
+            btn.setText(f"{self.i18n.element_name(element)} ({count})")
+
+        self.pron_header_label.setText(t("pronunciation_header"))
+        self.pron_hint_label.setText(t("pronunciation_hint"))
+        self.power_title_label.setText(t("arcane_power"))
+        self.affinity_title_label.setText(t("elemental_affinity"))
+        self.strong_kicker_label.setText(t("strong_against"))
+        self.weak_kicker_label.setText(t("weak_against"))
+
+        self.right_kicker_label.setText(t("right_kicker"))
+        self.lore_header_label.setText(t("lore_header"))
+        self.diff_title_label.setText(t("difficulty"))
+        self.test_panel_title.setText(t("test_pronunciation_header"))
+        self.sim_input.setPlaceholderText(t("sim_placeholder"))
+        self.check_text_btn.setText(t("check_text_btn"))
+        self.result_title_label.setText(t("match_result_header"))
+        self.prev_btn.setText(t("prev_page"))
+        self.next_btn.setText(t("next_page"))
+
+        self._update_voice_status_ui()
+        self._render_current_spell(preserve_result=True)
+        self.arena_widget.retranslate_ui()
+
+    # ------------------------------------------------------------------
     # State & Rendering
     # ------------------------------------------------------------------
     def _update_voice_status_ui(self) -> None:
+        t = self.i18n.t
         if self.voice_available:
-            self.voice_status_pill.setText("● Offline Mic Ready (Vosk)")
+            self.voice_status_pill.setText(t("voice_ready_pill"))
             self.voice_status_pill.setStyleSheet(
                 "QLabel#VoiceStatusPill { background-color: #E7F4E7; color: #1F5B22; "
                 "border: 1.5px solid #6BA66E; border-radius: 12px; padding: 5px 12px; "
                 "font-size: 11px; font-weight: bold; }"
             )
-            self.test_btn.setText("🎤  Test Pronunciation (Listen)")
+            if self.listener_thread is not None and self.listener_thread.isRunning():
+                self.test_btn.setText(t("test_btn_stop"))
+            else:
+                self.test_btn.setText(t("test_btn_listen"))
             self.notice_banner.setText(self.voice_status_message)
         else:
-            self.voice_status_pill.setText("● Demo Text Mode (No Vosk Model)")
+            self.voice_status_pill.setText(t("voice_demo_pill"))
             self.voice_status_pill.setStyleSheet(
                 "QLabel#VoiceStatusPill { background-color: #FDF1DA; color: #7B4E00; "
                 "border: 1.5px solid #D1A44B; border-radius: 12px; padding: 5px 12px; "
                 "font-size: 11px; font-weight: bold; }"
             )
-            self.test_btn.setText("Test Pronunciation (Use Text Input)")
-            self.notice_banner.setText(self.voice_status_message)
+            self.test_btn.setText(t("test_btn_text"))
+            self.notice_banner.setText(t("voice_missing_model"))
 
     def _current_spell(self) -> dict[str, Any]:
         return self.filtered_spells[self.current_index]
 
-    def _render_current_spell(self) -> None:
+    def _render_current_spell(self, preserve_result: bool = False) -> None:
+        t = self.i18n.t
         spell = self._current_spell()
         element = spell["element"]
         style = get_element_style(element)
         total = len(self.filtered_spells)
         display_idx = self.current_index + 1
 
-        # Left page
-        self.left_kicker.setText(f"SPELL {display_idx} OF {total}")
+        self.left_kicker.setText(t("spell_kicker", current=display_idx, total=total))
         self.spell_name_label.setText(spell["name"])
 
         spell_type = spell["type"].upper()
         if spell_type == "ATTACK":
-            self.type_badge.setText("⚔  ATTACK")
+            self.type_badge.setText(t("type_attack"))
             self.type_badge.setStyleSheet(
                 "QLabel#TypeBadge { background-color: #FBEAE7; color: #8F2219; "
                 "border: 1.5px solid #D98279; border-radius: 6px; padding: 5px 12px; "
                 "font-size: 12px; font-weight: bold; }"
             )
         else:
-            self.type_badge.setText("🛡  SHIELD")
+            self.type_badge.setText(t("type_shield"))
             self.type_badge.setStyleSheet(
                 "QLabel#TypeBadge { background-color: #E8F4FA; color: #124C6A; "
                 "border: 1.5px solid #7EB4CE; border-radius: 6px; padding: 5px 12px; "
@@ -474,17 +555,19 @@ class GrimoireWindow(QMainWindow):
             )
 
         latin = spell.get("element_latin", style["latin"])
-        self.element_badge.setText(f"  {element.upper()} · {latin.upper()}  ")
+        el_display = self.i18n.element_name(element).upper()
+        self.element_badge.setText(f"  {el_display} · {latin.upper()}  ")
         self.element_badge.setStyleSheet(
             f"background-color: {style['primary']}; color: #FFFBF2; "
             f"border: 1.5px solid {style['dark']}; border-radius: 7px; "
             "padding: 5px 12px; font-size: 12px; font-weight: bold; letter-spacing: 1px;"
         )
 
-        self.pronunciation_label.setText(spell["pronunciation_tr"])
+        self.pronunciation_label.setText(self.i18n.spell_pronunciation(spell))
 
         power = int(spell["power"])
         self.power_bar.setValue(power)
+        self.power_bar.setFormat(t("power_unit", value=power))
         self.power_value_label.setText(f"{power} / 100")
         self.power_bar.setStyleSheet(
             f"QProgressBar#PowerBar {{ border: 1.5px solid {style['border']}; "
@@ -497,62 +580,92 @@ class GrimoireWindow(QMainWindow):
         weak_el = spell["weak_against"]
         strong_latin = get_element_style(strong_el)["latin"]
         weak_latin = get_element_style(weak_el)["latin"]
-        self.strong_label.setText(f"{strong_el} ({strong_latin})")
-        self.weak_label.setText(f"{weak_el} ({weak_latin})")
+        self.strong_label.setText(f"{self.i18n.element_name(strong_el)} ({strong_latin})")
+        self.weak_label.setText(f"{self.i18n.element_name(weak_el)} ({weak_latin})")
 
-        # Right page
-        self.lore_label.setText(spell["description_tr"])
+        self.lore_label.setText(self.i18n.spell_description(spell))
         diff = max(1, min(5, int(spell["difficulty"])))
         stars = " ".join(["★"] * diff + ["☆"] * (5 - diff))
         self.difficulty_stars.setText(stars)
         self.difficulty_value.setText(f"{diff} / 5")
 
-        # Page numbers & navigation state
         left_num = display_idx * 2 - 1
         right_num = display_idx * 2
         self.left_page_num.setText(f"— {left_num} —")
         self.right_page_num.setText(f"— {right_num} —")
-        self.page_indicator.setText(
-            f"Spell {display_idx} of {total}"
-            + (f"  ({self.current_element})" if self.current_element != "All" else "")
-        )
+        indicator = t("page_indicator", current=display_idx, total=total)
+        if self.current_element != "All":
+            indicator += f"  ({self.i18n.element_name(self.current_element)})"
+        self.page_indicator.setText(indicator)
         self.prev_btn.setEnabled(self.current_index > 0)
         self.next_btn.setEnabled(self.current_index < total - 1)
 
-        self._reset_match_result()
+        if preserve_result and self.last_match_result is not None:
+            self._display_match_result(self.last_match_result)
+        else:
+            self._reset_match_result()
 
     def _reset_match_result(self) -> None:
-        self.pass_fail_badge.setText("AWAITING INPUT")
+        t = self.i18n.t
+        self.last_match_result = None
+        self.pass_fail_badge.setText(t("badge_awaiting"))
         self.pass_fail_badge.setStyleSheet(
             "padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; "
             "background-color: #E5DCCB; color: #5C432E; border: 1px solid #BFA882;"
         )
-        self.recognized_label.setText("Recognized: —")
-        self.distance_label.setText("Distance: —")
-        self.confidence_label.setText("Confidence: —")
-        self.result_message.setText(
-            "Press 'Test Pronunciation' or type an incantation above to test fuzzy matching."
-        )
+        self.recognized_label.setText(t("recognized_empty"))
+        self.distance_label.setText(t("distance_empty"))
+        self.confidence_label.setText(t("confidence_empty"))
+        self.result_message.setText(t("awaiting_message"))
         self.result_card.setStyleSheet(
             "QFrame#ResultCard { background-color: #FAF5E8; border: 1.5px solid #C7B08A; border-radius: 9px; }"
         )
 
+    def _localized_match_message(self, result: SpellMatchResult) -> str:
+        t = self.i18n.t
+        if not result.normalized_input:
+            return t("msg_no_input")
+        if result.passed:
+            if result.distance == 0:
+                return t("msg_exact_match", phrase=result.matched_phrase)
+            return t(
+                "msg_close_match",
+                phrase=result.matched_phrase,
+                distance=result.distance,
+                threshold=result.max_allowed_distance,
+            )
+        target_name = result.target_spell["name"] if result.target_spell else ""
+        if result.closest_other_spell is not None:
+            return t(
+                "msg_wrong_spell",
+                other=result.closest_other_spell["name"],
+                target=target_name,
+            )
+        return t(
+            "msg_too_far",
+            target=target_name,
+            distance=result.distance,
+            threshold=result.max_allowed_distance,
+        )
+
     def _display_match_result(self, result: SpellMatchResult) -> None:
+        t = self.i18n.t
+        self.last_match_result = result
         shown_text = result.input_text.strip() or "(empty)"
-        self.recognized_label.setText(f"Recognized: \"{shown_text}\"")
+        self.recognized_label.setText(t("recognized_label", text=shown_text))
         if result.normalized_input:
             self.distance_label.setText(
-                f"Distance: {result.distance} / {result.max_allowed_distance}"
+                t("distance_label", distance=result.distance, allowed=result.max_allowed_distance)
             )
-            self.confidence_label.setText(f"Confidence: {result.confidence:.1f}%")
+            self.confidence_label.setText(t("confidence_label", confidence=result.confidence))
         else:
-            self.distance_label.setText("Distance: —")
-            self.confidence_label.setText("Confidence: 0.0%")
+            self.distance_label.setText(t("distance_empty"))
+            self.confidence_label.setText(t("confidence_label", confidence=0.0))
 
-        self.result_message.setText(result.message)
+        self.result_message.setText(self._localized_match_message(result))
 
         if result.passed:
-            self.pass_fail_badge.setText("✓  PASS")
+            self.pass_fail_badge.setText(t("badge_pass"))
             self.pass_fail_badge.setStyleSheet(
                 "padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; "
                 "background-color: #1F6E2A; color: #FFFFFF; border: 1.5px solid #144B1C;"
@@ -561,7 +674,7 @@ class GrimoireWindow(QMainWindow):
                 "QFrame#ResultCard { background-color: #EDF7ED; border: 2px solid #5B9E62; border-radius: 9px; }"
             )
         else:
-            self.pass_fail_badge.setText("✗  FAIL")
+            self.pass_fail_badge.setText(t("badge_fail"))
             self.pass_fail_badge.setStyleSheet(
                 "padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; "
                 "background-color: #A62619; color: #FFFFFF; border: 1.5px solid #75180E;"
@@ -586,6 +699,8 @@ class GrimoireWindow(QMainWindow):
         self._render_current_spell()
 
     def _go_previous(self) -> None:
+        if self.current_mode != "grimoire":
+            return
         if self.current_index > 0:
             self._stop_listener_if_running()
             self.current_index -= 1
@@ -593,6 +708,8 @@ class GrimoireWindow(QMainWindow):
             self._render_current_spell()
 
     def _go_next(self) -> None:
+        if self.current_mode != "grimoire":
+            return
         if self.current_index < len(self.filtered_spells) - 1:
             self._stop_listener_if_running()
             self.current_index += 1
@@ -605,17 +722,13 @@ class GrimoireWindow(QMainWindow):
         self._display_match_result(result)
 
     def _on_test_pronunciation_clicked(self) -> None:
-        # If voice isn't available, evaluate text if entered; otherwise focus input.
         if not self.voice_available:
             text = self.sim_input.text().strip()
             if text:
                 self._on_check_simulated_text()
             else:
                 self.sim_input.setFocus()
-                self.result_message.setText(
-                    "Vosk offline model is not installed. Type the spell name or phonetic reading "
-                    "in the box above and press Enter or 'Check Text'."
-                )
+                self.result_message.setText(self.i18n.t("no_model_hint"))
             return
 
         if self.listener_thread is not None and self.listener_thread.isRunning():
@@ -631,16 +744,16 @@ class GrimoireWindow(QMainWindow):
         self.listener_thread.start()
 
     def _on_listening_started(self) -> None:
-        self.test_btn.setText("⏹  Listening... (Click to Stop)")
-        self.pass_fail_badge.setText("LISTENING...")
+        self.test_btn.setText(self.i18n.t("test_btn_stop"))
+        self.pass_fail_badge.setText(self.i18n.t("badge_listening"))
         self.pass_fail_badge.setStyleSheet(
             "padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; "
             "background-color: #B57B00; color: #FFFFFF; border: 1.5px solid #805600;"
         )
-        self.result_message.setText("Speak the spell incantation clearly into your microphone...")
+        self.result_message.setText(self.i18n.t("listening_message"))
 
     def _on_partial_transcript(self, partial: str) -> None:
-        self.recognized_label.setText(f"Hearing: \"{partial}\"")
+        self.recognized_label.setText(self.i18n.t("hearing_label", text=partial))
 
     def _on_final_transcript(self, transcript: str) -> None:
         self.sim_input.setText(transcript)
@@ -649,7 +762,7 @@ class GrimoireWindow(QMainWindow):
 
     def _on_listener_error(self, error_msg: str) -> None:
         self.result_message.setText(error_msg)
-        self.pass_fail_badge.setText("MIC ERROR")
+        self.pass_fail_badge.setText(self.i18n.t("badge_mic_error"))
         self.pass_fail_badge.setStyleSheet(
             "padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; "
             "background-color: #A62619; color: #FFFFFF; border: 1.5px solid #75180E;"
@@ -665,4 +778,5 @@ class GrimoireWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:  # noqa: N802
         self._stop_listener_if_running()
+        self.arena_widget.stop_arena()
         super().closeEvent(event)

@@ -1,0 +1,20 @@
+# Offline speech models (large binary files)
+models/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & virtualenvs
+.env
+.venv/
+venv/
+env/
+ENV/
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

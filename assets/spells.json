@@ -3,6 +3,7 @@
     "id": "ignis_orbis",
     "name": "Ignis Orbis",
     "pronunciation_tr": "İg-nis Or-bis",
+    "pronunciation_en": "IG-nis OR-bis",
     "element": "Fire",
     "element_latin": "Ignis",
     "type": "attack",
@@ -10,12 +11,14 @@
     "strong_against": "Ice",
     "weak_against": "Shadow",
     "description_tr": "Avuç içinden fırlayan küçük ama yakıcı bir alev küresi oluşturur. Çırak büyücülerin ilk öğrendiği temel saldırı büyüsüdür.",
+    "description_en": "Conjures a small yet searing sphere of flame launched from the palm. The foundational offensive spell taught to every apprentice.",
     "difficulty": 1
   },
   {
     "id": "ignis_maxima",
     "name": "Ignis Maxima",
     "pronunciation_tr": "İg-nis Mak-si-ma",
+    "pronunciation_en": "IG-nis MAK-see-mah",
     "element": "Fire",
     "element_latin": "Ignis",
     "type": "attack",
@@ -23,12 +26,14 @@
     "strong_against": "Ice",
     "weak_against": "Shadow",
     "description_tr": "Gökyüzünü kızıla boyayan devasa bir ateş dalgası çağırır. Doğru telaffuz edildiğinde önündeki buz bariyerlerini anında buharlaştırır.",
+    "description_en": "Summons a colossal wave of fire that paints the sky crimson. When spoken accurately, it vaporizes ice barriers in an instant.",
     "difficulty": 3
   },
   {
     "id": "scintilla_pyros",
     "name": "Scintilla Pyros",
     "pronunciation_tr": "Sin-til-la Pi-ros",
+    "pronunciation_en": "sin-TIL-ah PYE-ros",
     "element": "Fire",
     "element_latin": "Ignis",
     "type": "attack",
@@ -36,12 +41,14 @@
     "strong_against": "Ice",
     "weak_against": "Shadow",
     "description_tr": "Rakibin etrafında art arda patlayan kor kıvılcımları saçar. Hızlı söylenmesi rakibin kalkan hazırlamasını zorlaştırır.",
+    "description_en": "Scatters rapid bursts of glowing embers around the foe. Its brisk cadence makes it hard for opponents to raise a shield in time.",
     "difficulty": 2
   },
   {
     "id": "cineris_murus",
     "name": "Cineris Murus",
     "pronunciation_tr": "Si-ne-ris Mu-rus",
+    "pronunciation_en": "sin-ER-is MOO-rus",
     "element": "Fire",
     "element_latin": "Ignis",
     "type": "shield",
@@ -49,12 +56,14 @@
     "strong_against": "Ice",
     "weak_against": "Shadow",
     "description_tr": "Kızgın kül ve kor tanelerinden örülü dönen bir ateş duvarı kurar. Yaklaşan buz mızraklarını eriterek savunur.",
+    "description_en": "Raises a swirling wall of glowing ash and embers. Melts incoming frost spears before they can pierce your guard.",
     "difficulty": 2
   },
   {
     "id": "solaris_cataclysmus",
     "name": "Solaris Cataclysmus",
     "pronunciation_tr": "So-la-ris Ka-ta-kliz-mus",
+    "pronunciation_en": "so-LAH-ris kat-uh-KLIZ-mus",
     "element": "Fire",
     "element_latin": "Ignis",
     "type": "attack",
@@ -62,12 +71,14 @@
     "strong_against": "Ice",
     "weak_against": "Shadow",
     "description_tr": "Kadim güneş çekirdeğinin öfkesini tek bir noktaya odaklar. Telaffuzu ustalık ister fakat düellonun kaderini tek hamlede değiştirebilir.",
+    "description_en": "Focuses the wrath of an ancient solar core into a single point. Demanding to pronounce, yet capable of turning a duel in one strike.",
     "difficulty": 5
   },
   {
     "id": "glacies_spina",
     "name": "Glacies Spina",
     "pronunciation_tr": "Gla-si-yes Spi-na",
+    "pronunciation_en": "GLAH-see-es SPEE-nah",
     "element": "Ice",
     "element_latin": "Glacies",
     "type": "attack",
@@ -75,12 +86,14 @@
     "strong_against": "Earth",
     "weak_against": "Fire",
     "description_tr": "Havada donan nemden keskin bir buz dikeni oluşturup hedefe fırlatır. Hafif, isabetli ve enerji dostu bir büyüdür.",
+    "description_en": "Condenses airborne mist into a razor-sharp ice spike and hurls it forward. Light, precise, and effortless to chant.",
     "difficulty": 1
   },
   {
     "id": "glacies_aegis",
     "name": "Glacies Aegis",
     "pronunciation_tr": "Gla-si-yes E-jis",
+    "pronunciation_en": "GLAH-see-es EE-jis",
     "element": "Ice",
     "element_latin": "Glacies",
     "type": "shield",
@@ -88,12 +101,14 @@
     "strong_against": "Earth",
     "weak_against": "Fire",
     "description_tr": "Büyücünün önünde elmas sertliğinde kristalize bir buz kalkanı oluşturur. Toprak sarsıntılarını ve taş saldırılarını soğurur.",
+    "description_en": "Forms a crystalline barrier of diamond-hard ice before the caster. Absorbs tremors and heavy stone barrages with ease.",
     "difficulty": 2
   },
   {
     "id": "boria_lancea",
     "name": "Boria Lancea",
     "pronunciation_tr": "Bo-ri-ya Lan-se-ya",
+    "pronunciation_en": "BOR-ee-ah LAN-say-ah",
     "element": "Ice",
     "element_latin": "Glacies",
     "type": "attack",
@@ -101,12 +116,14 @@
     "strong_against": "Earth",
     "weak_against": "Fire",
     "description_tr": "Kuzey rüzgarının dondurucu nefesini uzun bir mızrağa dönüştürür. Çarptığı kaya zırhları derin çatlaklarla parçalar.",
+    "description_en": "Shapes the freezing breath of the north wind into a piercing lance. Splits stone armor with deep glacial fractures on impact.",
     "difficulty": 3
   },
   {
     "id": "pruina_vinculum",
     "name": "Pruina Vinculum",
     "pronunciation_tr": "Pru-i-na Vin-ku-lum",
+    "pronunciation_en": "proo-EE-nah VIN-kyoo-lum",
     "element": "Ice",
     "element_latin": "Glacies",
     "type": "attack",
@@ -114,12 +131,14 @@
     "strong_against": "Earth",
     "weak_against": "Fire",
     "description_tr": "Zemini aniden kırağıyla kaplayarak rakibin ayaklarını buzdan zincirlerle yere sabitler. Rakibin hareketini yavaşlatır.",
+    "description_en": "Blankets the ground in sudden rime and binds the foe's feet in chains of frost. Severely slows enemy movement.",
     "difficulty": 3
   },
   {
     "id": "hiems_perpetua",
     "name": "Hiems Perpetua",
     "pronunciation_tr": "Hi-yems Per-pe-tu-a",
+    "pronunciation_en": "HY-emz per-PEH-choo-ah",
     "element": "Ice",
     "element_latin": "Glacies",
     "type": "attack",
@@ -127,12 +146,14 @@
     "strong_against": "Earth",
     "weak_against": "Fire",
     "description_tr": "Ebedi kışın sessiz fırtınasını savaş alanına indirir. Yoğun soğuk dalgası savunmasız rakipleri tamamen dondurabilir.",
+    "description_en": "Calls down the silent tempest of eternal winter across the arena. Its crushing chill can freeze unguarded rivals solid.",
     "difficulty": 4
   },
   {
     "id": "fulmen_ictus",
     "name": "Fulmen Ictus",
     "pronunciation_tr": "Ful-men İk-tus",
+    "pronunciation_en": "FOOL-men IK-tus",
     "element": "Lightning",
     "element_latin": "Fulmen",
     "type": "attack",
@@ -140,12 +161,14 @@
     "strong_against": "Shadow",
     "weak_against": "Earth",
     "description_tr": "Parmak uçlarından ışık hızında sıçrayan keskin bir şimşek darbesi gönderir. Kısa ve vurucu bir yıldırım büyüsüdür.",
+    "description_en": "Fires a sharp bolt of lightning leaping from your fingertips at blazing speed. A crisp, punchy storm incantation.",
     "difficulty": 1
   },
   {
     "id": "tonitrus_arcus",
     "name": "Tonitrus Arcus",
     "pronunciation_tr": "To-ni-trus Ar-kus",
+    "pronunciation_en": "toh-NEE-trus AR-kus",
     "element": "Lightning",
     "element_latin": "Fulmen",
     "type": "attack",
@@ -153,12 +176,14 @@
     "strong_against": "Shadow",
     "weak_against": "Earth",
     "description_tr": "Gök gürültüsüyle birleşen yay şeklinde bir elektrik arkı fırlatır. Karanlık sisin içinde gizlenen hedefleri bile yakalar.",
+    "description_en": "Unleashes an arcing sweep of thunder-charged electricity. Illuminates and strikes targets hiding within dark mists.",
     "difficulty": 2
   },
   {
     "id": "voltus_custodia",
     "name": "Voltus Custodia",
     "pronunciation_tr": "Vol-tus Kus-to-di-ya",
+    "pronunciation_en": "VOL-tus kus-TOH-dee-ah",
     "element": "Lightning",
     "element_latin": "Fulmen",
     "type": "shield",
@@ -166,12 +191,14 @@
     "strong_against": "Shadow",
     "weak_against": "Earth",
     "description_tr": "Büyücüyü çevreleyen yüksek voltajlı bir plazma kafesi yaratır. Gölge enerjisini yaklaşmadan önce dağıtır.",
+    "description_en": "Surrounds the caster with a high-voltage plasma cage. Disperses encroaching shadow energy before it can draw near.",
     "difficulty": 3
   },
   {
     "id": "fulgur_catena",
     "name": "Fulgur Catena",
     "pronunciation_tr": "Ful-gur Ka-te-na",
+    "pronunciation_en": "FOOL-gur kah-TAY-nah",
     "element": "Lightning",
     "element_latin": "Fulmen",
     "type": "attack",
@@ -179,12 +206,14 @@
     "strong_against": "Shadow",
     "weak_against": "Earth",
     "description_tr": "Bir noktadan diğerine zincir gibi atlayan yıldırımlar oluşturur. Yüksek sesli ve net bir vurgu büyünün gücünü artırır.",
+    "description_en": "Weaves arcs of lightning that leap from point to point like glowing chains. Bold, clear delivery amplifies its surge.",
     "difficulty": 3
   },
   {
     "id": "tempestas_caelestis",
     "name": "Tempestas Caelestis",
     "pronunciation_tr": "Tem-pes-tas Se-les-tis",
+    "pronunciation_en": "tem-PES-tas seh-LES-tis",
     "element": "Lightning",
     "element_latin": "Fulmen",
     "type": "attack",
@@ -192,12 +221,14 @@
     "strong_against": "Shadow",
     "weak_against": "Earth",
     "description_tr": "Gökyüzünü yaran ilahi fırtına çağrısıdır. Ardışık yıldırım sütunları tüm karanlık büyülere karşı mutlak üstünlük sağlar.",
+    "description_en": "A sky-splitting invocation of celestial tempest. Cascading pillars of lightning overwhelm every shadow enchantment.",
     "difficulty": 5
   },
   {
     "id": "terra_murus",
     "name": "Terra Murus",
     "pronunciation_tr": "Ter-ra Mu-rus",
+    "pronunciation_en": "TEH-rah MOO-rus",
     "element": "Earth",
     "element_latin": "Terra",
     "type": "shield",
@@ -205,12 +236,14 @@
     "strong_against": "Lightning",
     "weak_against": "Ice",
     "description_tr": "Yerden yükselen kalın bir granit duvar ile gelen saldırıları durdurur. Yıldırım enerjisini güvenle toprağa iletir.",
+    "description_en": "Raises a thick slab of granite from the floor to block incoming strikes. Safely grounds raw lightning energy.",
     "difficulty": 1
   },
   {
     "id": "petra_impatio",
     "name": "Petra Impatio",
     "pronunciation_tr": "Pet-ra İm-pa-ti-yo",
+    "pronunciation_en": "PEH-trah im-PAH-tee-oh",
     "element": "Earth",
     "element_latin": "Terra",
     "type": "attack",
@@ -218,12 +251,14 @@
     "strong_against": "Lightning",
     "weak_against": "Ice",
     "description_tr": "Zeminden kopan ağır bir kaya parçasını yüksek hızla rakibe fırlatır. Basit ama sarsıcı bir fiziksel darbe üretir.",
+    "description_en": "Rips a heavy boulder from the earth and launches it forward. Delivers a simple yet bone-rattling impact.",
     "difficulty": 2
   },
   {
     "id": "radix_clausura",
     "name": "Radix Clausura",
     "pronunciation_tr": "Ra-diks Klau-su-ra",
+    "pronunciation_en": "RAH-diks klow-SOO-rah",
     "element": "Earth",
     "element_latin": "Terra",
     "type": "shield",
@@ -231,12 +266,14 @@
     "strong_against": "Lightning",
     "weak_against": "Ice",
     "description_tr": "Kadim kökler ve bazalt taşlarından oluşan kubbe şeklinde bir sığınak açar. Elektrik fırtınalarına karşı dayanıklıdır.",
+    "description_en": "Woven from ancient roots and basalt stone, this dome shields against fierce electric storms and discharges.",
     "difficulty": 3
   },
   {
     "id": "seismis_ruptura",
     "name": "Seismis Ruptura",
     "pronunciation_tr": "Se-is-mis Rup-tu-ra",
+    "pronunciation_en": "SYES-mis roop-TOO-rah",
     "element": "Earth",
     "element_latin": "Terra",
     "type": "attack",
@@ -244,12 +281,14 @@
     "strong_against": "Lightning",
     "weak_against": "Ice",
     "description_tr": "Savaş alanının tam ortasında derin bir fay çatlağı yaratarak güçlü bir sarsıntı başlatır. Rakibin dengesini tamamen bozar.",
+    "description_en": "Splits a deep fault line right through the battlefield, triggering a violent tremor that shatters an opponent's stance.",
     "difficulty": 4
   },
   {
     "id": "monolithus_titanum",
     "name": "Monolithus Titanum",
     "pronunciation_tr": "Mo-no-li-tus Ti-ta-num",
+    "pronunciation_en": "moh-no-LEE-thus tee-TAH-num",
     "element": "Earth",
     "element_latin": "Terra",
     "type": "attack",
@@ -257,12 +296,14 @@
     "strong_against": "Lightning",
     "weak_against": "Ice",
     "description_tr": "Efsanevi devlerin taş sütununu gökten indirir. Ağırlığı ve sismik etkisiyle hem saldırır hem de alanı kapatır.",
+    "description_en": "Calls down a legendary titan's stone monolith. Its sheer seismic weight crushes defenses and reshapes the arena.",
     "difficulty": 5
   },
   {
     "id": "umbra_velum",
     "name": "Umbra Velum",
     "pronunciation_tr": "Um-bra Ve-lum",
+    "pronunciation_en": "OOM-brah VEH-lum",
     "element": "Shadow",
     "element_latin": "Umbra",
     "type": "shield",
@@ -270,12 +311,14 @@
     "strong_against": "Fire",
     "weak_against": "Lightning",
     "description_tr": "Büyücünün etrafını yoğun bir gece örtüsüyle sarar. Alevlerin ışığını ve ısısını emerek saldırıyı söndürür.",
+    "description_en": "Wraps the caster in a dense veil of living night. Absorbs heat and light to smother incoming fire spells.",
     "difficulty": 1
   },
   {
     "id": "noctis_sagitta",
     "name": "Noctis Sagitta",
     "pronunciation_tr": "Nok-tis Sa-git-ta",
+    "pronunciation_en": "NOK-tis sah-GIT-ah",
     "element": "Shadow",
     "element_latin": "Umbra",
     "type": "attack",
@@ -283,12 +326,14 @@
     "strong_against": "Fire",
     "weak_against": "Lightning",
     "description_tr": "Karanlıktan dövülmüş sessiz bir ok fırlatır. Ateş büyülerinin yaydığı parlaklığı delip geçecek şekilde yön bulur.",
+    "description_en": "Looses a silent arrow forged from pure darkness. Homes cleanly through the blinding glare of fiery enchantments.",
     "difficulty": 2
   },
   {
     "id": "tenebrae_morsus",
     "name": "Tenebrae Morsus",
     "pronunciation_tr": "Te-neb-re Mor-sus",
+    "pronunciation_en": "ten-EH-bray MOR-sus",
     "element": "Shadow",
     "element_latin": "Umbra",
     "type": "attack",
@@ -296,12 +341,14 @@
     "strong_against": "Fire",
     "weak_against": "Lightning",
     "description_tr": "Rakibin gölgesini canlandırıp ona ani bir karanlık ısırığı vurdurur. Hızlı ama doğru vurguyla söylenmelidir.",
+    "description_en": "Animates the rival's own shadow to deliver a sudden, chilling bite. Requires crisp pacing and accurate stress.",
     "difficulty": 3
   },
   {
     "id": "eclipse_silentium",
     "name": "Eclipse Silentium",
     "pronunciation_tr": "Ek-lips Si-len-ti-yum",
+    "pronunciation_en": "eh-KLIPS sih-LEN-tee-um",
     "element": "Shadow",
     "element_latin": "Umbra",
     "type": "shield",
@@ -309,12 +356,14 @@
     "strong_against": "Fire",
     "weak_against": "Lightning",
     "description_tr": "Tutulma anının ağır sessizliğini çağırarak yakındaki tüm alevleri boğar. Güçlü bir savunma ve baskılama büyüsüdür.",
+    "description_en": "Summons the heavy hush of a total eclipse, suffocating nearby flames with potent defensive suppression.",
     "difficulty": 4
   },
   {
     "id": "abyssus_oblivionis",
     "name": "Abyssus Oblivionis",
     "pronunciation_tr": "A-bis-sus Ob-li-vi-yo-nis",
+    "pronunciation_en": "ah-BIS-us ob-liv-ee-OH-nis",
     "element": "Shadow",
     "element_latin": "Umbra",
     "type": "attack",
@@ -322,6 +371,7 @@
     "strong_against": "Fire",
     "weak_against": "Lightning",
     "description_tr": "Unutulmuş derinliğin kara girdabını açarak çevresindeki her ışığı yutar. Sadece en usta gölge büyücülerinin dile getirebildiği yasak bir büyüdür.",
+    "description_en": "Tears open a dark vortex of the forgotten abyss, devouring every trace of light. A forbidden incantation reserved for shadow masters.",
     "difficulty": 5
   }
 ]

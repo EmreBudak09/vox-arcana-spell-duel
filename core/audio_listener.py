@@ -8,10 +8,12 @@ to simulated text input for testing the spell matcher.
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 from pathlib import Path
 import queue
+import sys
 import time
 from typing import Optional
 
@@ -31,7 +33,35 @@ except ImportError:  # pragma: no cover - optional dependency
 
 
 DEFAULT_SAMPLE_RATE = 16000
-DEFAULT_MODEL_RELATIVE_PATH = Path("models") / "vosk-model-small-en-us-0.15"
+DEFAULT_MODEL_RELATIVE_PATH = Path("models") / "vosk-model-small-tr-0.3"
+
+
+def _to_vosk_safe_path(model_path: Path) -> str:
+    """Return an ASCII-safe path string for Vosk on Windows.
+
+    Vosk's C++ loader fails with 'Failed to create a model' when a Windows
+    path contains non-ASCII characters (e.g. 'Masaüstü'). Using the Windows
+    8.3 short path (or an ASCII relative path fallback) avoids the issue
+    without requiring the user to move the project folder.
+    """
+    resolved = model_path.resolve()
+    path_str = str(resolved)
+    if sys.platform != "win32" or path_str.isascii():
+        return path_str
+
+    buffer = ctypes.create_unicode_buffer(1024)
+    length = ctypes.windll.kernel32.GetShortPathNameW(path_str, buffer, 1024)
+    if length and buffer.value.isascii():
+        return buffer.value
+
+    try:
+        rel_path = os.path.relpath(resolved, Path.cwd())
+        if rel_path.isascii():
+            return rel_path
+    except ValueError:
+        pass
+
+    return path_str
 
 
 def resolve_vosk_model_path(custom_path: Optional[str | Path] = None) -> Path:
@@ -128,7 +158,8 @@ class AudioListenerThread(QThread):
         try:
             if SetLogLevel is not None:
                 SetLogLevel(-1)
-            model = Model(str(self.model_path))
+            safe_model_path = _to_vosk_safe_path(self.model_path)
+            model = Model(safe_model_path)
             recognizer = KaldiRecognizer(model, self.sample_rate)
 
             self.listening_started.emit()

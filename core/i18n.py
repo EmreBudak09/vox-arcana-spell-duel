@@ -134,6 +134,39 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "arena_hud_element": "ELEMENT: {element}",
         "arena_hud_conf": "CONF: {conf:.1f}%",
         "arena_hud_timer": "FX: {remaining:.1f}s",
+        # Phase 3: Vocal Intensity CNN & 2-Player Duel
+        "arena_submode_free": "Free Cast (Practice)",
+        "arena_submode_duel": "2-Player Duel",
+        "vocal_power_title": "VOCAL POWER (CNN)",
+        "vocal_tier_whisper": "WHISPER (0.7x)",
+        "vocal_tier_normal": "NORMAL (1.0x)",
+        "vocal_tier_roar": "ROAR / CRIT (1.5x)",
+        "vocal_source_cnn": "PyTorch CNN",
+        "vocal_source_hybrid_rms": "Hybrid RMS+Spectral",
+        "vocal_source_text_hint": "Text Hint",
+        "duel_p1_label": "PLAYER 1 (BLUE)",
+        "duel_p2_label": "PLAYER 2 (RED)",
+        "duel_hp_text": "{hp} / 100 HP",
+        "duel_turn_badge": "TURN: P{player}",
+        "duel_shield_active": "🛡 {element}",
+        "duel_shield_none": "No Shield",
+        "duel_incoming_alert": "INCOMING: {spell} (-{dmg} HP)",
+        "duel_finish_banner": "⚡ FINISH / ULTI READY! Say 'Ignis Maxima Fulmen'!",
+        "duel_new_btn": "↻  New Duel",
+        "duel_ulti_btn": "⚡  Cast Ulti!",
+        "duel_combat_log_title": "COMBAT LOG",
+        "duel_victory_banner": "K.O.!  PLAYER {winner} WINS!",
+        "duel_log_shield": "P{actor} raised {element} shield ({spell}) [{tier}]",
+        "duel_log_attack": "P{actor} hit P{target} with {spell} (-{damage} HP, {tier} {mult})",
+        "duel_log_attack_blocked": (
+            "P{actor} hit P{target} with {spell} (-{damage} HP, shield absorbed {absorbed})"
+        ),
+        "duel_log_attack_ko": "K.O.! P{actor} defeated P{target} with {spell} (-{damage} HP)!",
+        "duel_log_ulti_ko": (
+            "ULTI K.O.! P{actor} unleashed 'Ignis Maxima Fulmen' (-{damage} HP)!"
+        ),
+        "duel_log_ulti_locked": "P{actor}: Ulti locked until opponent HP < {threshold}%.",
+        "duel_log_match_over": "Duel already finished! Winner: P{winner}.",
     },
     "tr": {
         # Window & Header
@@ -243,6 +276,39 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "arena_hud_element": "ELEMENT: {element}",
         "arena_hud_conf": "GÜVEN: %{conf:.1f}",
         "arena_hud_timer": "EFEKT: {remaining:.1f}sn",
+        # Phase 3: Vocal Intensity CNN & 2-Player Duel
+        "arena_submode_free": "Serbest Atış (Alıştırma)",
+        "arena_submode_duel": "2 Oyunculu Düello",
+        "vocal_power_title": "SES GÜCÜ (CNN)",
+        "vocal_tier_whisper": "FISILTI (0.7x)",
+        "vocal_tier_normal": "NORMAL (1.0x)",
+        "vocal_tier_roar": "KÜKREME / KRİTİK (1.5x)",
+        "vocal_source_cnn": "PyTorch CNN",
+        "vocal_source_hybrid_rms": "Hibrit RMS+Spektral",
+        "vocal_source_text_hint": "Metin İpucu",
+        "duel_p1_label": "OYUNCU 1 (MAVİ)",
+        "duel_p2_label": "OYUNCU 2 (KIRMIZI)",
+        "duel_hp_text": "{hp} / 100 CAN",
+        "duel_turn_badge": "SIRA: O{player}",
+        "duel_shield_active": "🛡 {element}",
+        "duel_shield_none": "Kalkan Yok",
+        "duel_incoming_alert": "GELEN: {spell} (-{dmg} CAN)",
+        "duel_finish_banner": "⚡ BİTİRİCİ / ULTİ HAZIR! 'Ignis Maxima Fulmen' de!",
+        "duel_new_btn": "↻  Yeni Düello",
+        "duel_ulti_btn": "⚡  Ulti At!",
+        "duel_combat_log_title": "SAVAŞ GÜNLÜĞÜ",
+        "duel_victory_banner": "K.O.!  OYUNCU {winner} KAZANDI!",
+        "duel_log_shield": "O{actor}, {element} kalkanı açtı ({spell}) [{tier}]",
+        "duel_log_attack": "O{actor}, O{target}'ye {spell} vurdu (-{damage} CAN, {tier} {mult})",
+        "duel_log_attack_blocked": (
+            "O{actor}, O{target}'ye {spell} vurdu (-{damage} CAN, kalkan {absorbed} emdi)"
+        ),
+        "duel_log_attack_ko": "K.O.! O{actor}, {spell} ile O{target}'yi yendi (-{damage} CAN)!",
+        "duel_log_ulti_ko": (
+            "ULTİ K.O.! O{actor}, 'Ignis Maxima Fulmen' ile bitirdi (-{damage} CAN)!"
+        ),
+        "duel_log_ulti_locked": "O{actor}: Rakip canı %{threshold} altına inmeden Ulti kilitli.",
+        "duel_log_match_over": "Düello bitti! Kazanan: O{winner}.",
     },
 }
 

@@ -440,4 +440,85 @@ QPushButton#QuickFxBtn {
 QPushButton#QuickFxBtn:hover {
     background-color: #EFE2C6;
 }
+
+/* Phase 3: Duel Mode & Vocal CNN */
+QFrame#DuelBar {
+    background-color: #F6EFE0;
+    border: 2px solid #B59569;
+    border-radius: 10px;
+}
+
+QProgressBar#P1HpBar {
+    border: 1.5px solid #1C4F82;
+    border-radius: 7px;
+    background-color: #E3ECF5;
+    text-align: center;
+    color: #0E2A47;
+    font-size: 11px;
+    font-weight: bold;
+    min-height: 20px;
+    max-height: 20px;
+}
+QProgressBar#P1HpBar::chunk {
+    background-color: #2166AC;
+    border-radius: 5px;
+}
+
+QProgressBar#P2HpBar {
+    border: 1.5px solid #8F2219;
+    border-radius: 7px;
+    background-color: #F7E4E2;
+    text-align: center;
+    color: #4D110C;
+    font-size: 11px;
+    font-weight: bold;
+    min-height: 20px;
+    max-height: 20px;
+}
+QProgressBar#P2HpBar::chunk {
+    background-color: #C0392B;
+    border-radius: 5px;
+}
+
+QProgressBar#VocalBar {
+    border: 1.5px solid #9E7C4F;
+    border-radius: 6px;
+    background-color: #EAE0CA;
+    text-align: center;
+    color: #1F140B;
+    font-size: 11px;
+    font-weight: bold;
+    min-height: 18px;
+    max-height: 18px;
+}
+
+QLabel#FinishBanner {
+    background-color: #B57B00;
+    color: #FFFFFF;
+    border: 2px solid #754E00;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.6px;
+}
+
+QLabel#TurnBadge {
+    background-color: #3D2718;
+    color: #FAF4E6;
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QPlainTextEdit#CombatLog {
+    background-color: #FBF6EA;
+    color: #2B1D12;
+    border: 1.5px solid #C5AD86;
+    border-radius: 8px;
+    font-size: 11px;
+    font-family: "Consolas", "Segoe UI", monospace;
+    padding: 4px;
+}
 """

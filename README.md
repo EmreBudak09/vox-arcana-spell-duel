@@ -1,8 +1,8 @@
 # Vox Arcana — Offline Voice-Activated Spellcasting Duel
 
-**Vox Arcana** is an offline, voice-activated spellcasting duel desktop application built with **Python** and **PySide6**. Players browse an illustrated bilingual Grimoire of Latin-inspired elemental spells, practice their phonetic pronunciation, and unleash real-time AR spell effects over a live mirrored webcam feed.
+**Vox Arcana** is an offline, voice-activated spellcasting duel desktop application built with **Python**, **PySide6**, **Vosk**, **OpenCV**, and **PyTorch**. Players study spells in a bilingual parchment Grimoire, practice phonetic pronunciation with fuzzy matching, unleash real-time AR spell effects over a live webcam feed, and battle in a local 2-player turn-based duel where vocal intensity scales spell damage.
 
-> **Current Status:** Phase 2 complete — *Bilingual TR/EN Support & Live Webcam AR Arena*
+> **Current Status:** Phase 3 complete (Final Phase) — *CNN Vocal Intensity Scaling, 2-Player Duel Engine & Ulti Finisher*
 
 ---
 
@@ -16,13 +16,15 @@ vox-arcana-spell-duel/
 │   ├── __init__.py
 │   ├── i18n.py              # Bilingual localization module (English / Turkish)
 │   ├── spell_matcher.py     # Levenshtein distance fuzzy matching engine
-│   ├── audio_listener.py    # Offline mic capture + Vosk STT QThread (with Windows non-ASCII path fix)
-│   └── ar_effects.py        # Real-time OpenCV/NumPy AR spell effects engine
+│   ├── audio_listener.py    # Offline mic capture + Vosk STT QThread (with raw PCM emission)
+│   ├── ar_effects.py        # Real-time OpenCV/NumPy AR spell effects (scaled by CNN tier & Ulti)
+│   ├── vocal_cnn.py         # PyTorch 2D VocalIntensityCNN + hybrid RMS/spectral fallback
+│   └── duel_engine.py       # 2-player turn-based duel engine, shields, Finish Bar & Ulti
 ├── ui/
 │   ├── __init__.py
-│   ├── styles.py            # Light/parchment high-contrast Grimoire & Arena QSS theme
+│   ├── styles.py            # Light/parchment Grimoire & Arena QSS theme
 │   ├── grimoire_window.py   # Main window with mode switcher, TR/EN toggle & two-page spellbook
-│   └── arena_window.py      # Live mirrored webcam Arena with AR HUD & quick-test controls
+│   └── arena_window.py      # Live webcam Arena with Free Cast & 2-Player Duel HUD
 ├── main.py                  # Application entry point
 ├── requirements.txt
 ├── .gitignore
@@ -31,33 +33,39 @@ vox-arcana-spell-duel/
 
 ---
 
-## Phase 1 & Phase 2 Features
+## Features by Phase
 
 ### Phase 1 — The Grimoire & Fuzzy Spell Matcher
-- **25 Elemental Spells (`assets/spells.json`)** across 5 elements:
-  - **Fire** (*Ignis*) — strong vs. Ice, weak vs. Shadow
-  - **Ice** (*Glacies*) — strong vs. Earth, weak vs. Fire
-  - **Lightning** (*Fulmen*) — strong vs. Shadow, weak vs. Earth
-  - **Earth** (*Terra*) — strong vs. Lightning, weak vs. Ice
-  - **Shadow** (*Umbra*) — strong vs. Fire, weak vs. Lightning
-- **Adaptive Levenshtein Fuzzy Matcher (`core/spell_matcher.py`)**: compares spoken or typed input against Latin spell names and Turkish phonetic readings with dynamic edit-distance tolerance (`1`–`3` edits).
-- **Offline Speech Recognition (`core/audio_listener.py`)**: non-blocking `QThread` powered by `vosk` + `sounddevice`, with automatic Windows 8.3 short-path handling for non-ASCII paths and seamless **Demo Text Mode** fallback.
-- **Two-Page Parchment Grimoire UI**: spell name, element badge, large phonetic guide, Attack/Shield badge, power bar, elemental affinity, Turkish/English lore, difficulty stars, and live PASS/FAIL pronunciation tester.
+- **25 Elemental Spells (`assets/spells.json`)** across **Fire (*Ignis*)**, **Ice (*Glacies*)**, **Lightning (*Fulmen*)**, **Earth (*Terra*)**, and **Shadow (*Umbra*)**.
+- **Adaptive Levenshtein Fuzzy Matcher (`core/spell_matcher.py`)**: compares spoken/typed input against Latin names and phonetic readings (`1`–`3` edit tolerance).
+- **Offline Speech Recognition (`core/audio_listener.py`)**: non-blocking `QThread` powered by `vosk` + `sounddevice` with Windows non-ASCII path handling and **Demo Text Mode** fallback.
+- **Two-Page Parchment Grimoire UI**: spell name, element badge, large phonetic guide, Attack/Shield badge, power bar, affinity, lore, difficulty stars, and live PASS/FAIL pronunciation tester.
 
 ### Phase 2 — Bilingual TR/EN Support & Live Webcam AR Effects
-- **Dynamic Bilingual Localization (`core/i18n.py`)**:
-  - Click the **🇹🇷 TR / 🇬🇧 EN** toggle button in the top header bar to instantly switch all UI labels, buttons, tabs, element badges, status messages, phonetic guides, and spell descriptions between English and Turkish **without restarting the app**.
-  - Every spell in `assets/spells.json` now includes `description_en` and `pronunciation_en` alongside `description_tr` and `pronunciation_tr`.
-- **Live Webcam & Real-Time AR Spell Effects (`ui/arena_window.py`, `core/ar_effects.py`)**:
-  - Switch between **📖 Grimoire** and **🎥 Arena (Live AR)** using the mode switcher in the top header bar.
-  - Displays a mirrored live webcam feed (`cv2.VideoCapture`) with a graceful dark styled **Fallback Canvas** when no webcam is detected so every effect can still be tested.
-  - **Elemental AR Effects:**
-    - **Fire (*Ignis*):** Rising glowing orange/red flame particles and warm screen flash.
-    - **Ice (*Glacies*):** Blue crystalline frost borders and falling snow/ice shards.
-    - **Lightning (*Fulmen*):** Jagged branching electric bolts across the frame and brief white/cyan flash.
-    - **Earth (*Terra*):** Brief camera screen shake + rising rock/dust particles from the bottom.
-    - **Shadow (*Umbra*):** Vignette darkening + expanding purple/black energy rings.
-  - **On-Screen HUD Overlay:** Shows the last cast spell name, element, match confidence %, and active effect timer bar.
+- **Dynamic Bilingual Localization (`core/i18n.py`)**: instant **🇹🇷 TR / 🇬🇧 EN** toggle updates every UI element, spell description, phonetic guide, and combat log message without restarting.
+- **Real-Time AR Spell Effects (`core/ar_effects.py`)**: mirrored live webcam feed (`cv2.VideoCapture`) with dark styled **Fallback Canvas** when no camera is attached.
+  - **Fire:** rising glowing flame particles & warm flash
+  - **Ice:** blue crystalline frost borders & falling snow/ice shards
+  - **Lightning:** jagged branching electric bolts & cyan/white flash
+  - **Earth:** camera screen shake & rising rock/dust particles
+  - **Shadow:** purple vignette darkening & expanding energy rings
+
+### Phase 3 — CNN Vocal Intensity Scaling, 2-Player Duel & Ulti Finisher
+- **CNN Vocal Intensity Scaling (`core/vocal_cnn.py`)**:
+  - Lightweight PyTorch 2D CNN (`VocalIntensityCNN`) operating on `(1, 64, 64)` log-Mel spectrogram patches extracted from raw mic PCM audio.
+  - 3 intensity tiers:
+    - **Whisper / Low:** `0.7x` damage & smaller AR effect
+    - **Normal / Clear:** `1.0x` damage & standard AR effect
+    - **Roar / Critical:** `1.5x` damage & massive intensified AR effect
+  - Gracefully uses a hybrid normalized RMS + spectral energy fallback when no pre-trained `models/vocal_cnn.pt` weights file is present.
+  - Displays a live **Vocal Power (CNN)** meter inside the Arena header.
+- **2-Player Turn-Based Duel Engine (`core/duel_engine.py`)**:
+  - Player 1 (**Blue**) vs. Player 2 (**Red**), **100 HP** each, active turn indicator, incoming spell alert, and bilingual **Combat Log**.
+  - **Elemental Advantage:** strong element = `1.4x`, weak element = `0.75x`.
+  - **Elemental Shields:** matching or counter shield absorbs up to **85%** of incoming attack damage (non-matching absorbs `35%`).
+- **Finish Bar & Unblockable Ulti:**
+  - When a player's HP drops below **25%**, the glowing **FINISH / ULTI READY!** banner activates for their opponent.
+  - Speaking or typing the 3-word Ulti chant **`"Ignis Maxima Fulmen"`** (or clicking **Cast Ulti!**) triggers an unblockable combined AR finisher, ending the match with a **K.O. / Victory** overlay and **New Duel** button.
 
 ---
 
@@ -79,21 +87,17 @@ pip install -r requirements.txt
    *(Or set the `VOX_ARCANA_VOSK_MODEL` environment variable.)*
    > The `models/` directory is ignored by Git via `.gitignore`.
 
-### 3. Launch the Application
+### 3. Launch Vox Arcana
 
 ```bash
 python main.py
 ```
 
-### 4. Switching Modes & Languages
-- **Grimoire ↔ Arena:** Use the **📖 Grimoire** / **🎥 Arena (Live AR)** buttons in the top header bar.
-- **English ↔ Turkish:** Click the **🇹🇷 TR / 🇬🇧 EN** button in the top header bar at any time.
-- **Testing AR Effects Without a Webcam:** Enter Arena mode and cast a spell via voice, type a spell name, or click the quick elemental test buttons (`Fire`, `Ice`, `Lightning`, `Earth`, `Shadow`).
-
----
-
-## Roadmap
-
-- **Phase 1 (Complete):** Grimoire UI, 25-spell database, Levenshtein fuzzy matcher, and offline Vosk listener wrapper.
-- **Phase 2 (Complete):** Dynamic bilingual TR/EN support and Live Webcam AR Spell Effects Arena.
-- **Phase 3:** CNN Vocal Intensity Scaling & 2-Player Duel Mode — audio energy/spectral CNN model to scale spell power by vocal delivery, plus turn-based and real-time local 2-player duels.
+### 4. Controls & Modes
+- **Grimoire ↔ Arena:** Use the **📖 Grimoire** / **🎥 Arena (Live AR)** buttons in the top header.
+- **Free Cast ↔ 2-Player Duel:** Inside Arena mode, toggle between **Free Cast (Practice)** and **2-Player Duel**.
+- **English ↔ Turkish:** Click **🇹🇷 TR / 🇬🇧 EN** in the top header at any time.
+- **Simulated Delivery Intensity (text mode):**
+  - `ignis maxima!` or `IGNIS MAXIMA` → **Roar / Critical (`1.5x`)**
+  - `(ignis maxima)` or `ignis maxima...` → **Whisper (`0.7x`)**
+  - `ignis maxima` → **Normal (`1.0x`)**

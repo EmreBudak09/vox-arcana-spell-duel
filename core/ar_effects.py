@@ -36,6 +36,8 @@ class AREffectsEngine:
     def __init__(self, duration: float = DEFAULT_EFFECT_DURATION) -> None:
         self.duration = duration
         self.active_element: Optional[str] = None
+        self.intensity_scale: float = 1.0
+        self.is_ulti: bool = False
         self.start_time: float = 0.0
         self.last_update_time: float = time.monotonic()
         self.particles: list[_Particle] = []
@@ -61,9 +63,19 @@ class AREffectsEngine:
         elapsed = time.monotonic() - self.start_time
         return min(1.0, max(0.0, elapsed / self.duration))
 
-    def trigger(self, element: str, width: int = 960, height: int = 540) -> None:
-        """Trigger a new elemental AR effect."""
+    def trigger(
+        self,
+        element: str,
+        width: int = 960,
+        height: int = 540,
+        intensity_scale: float = 1.0,
+        is_ulti: bool = False,
+    ) -> None:
+        """Trigger a new elemental AR effect scaled by vocal intensity."""
         self.active_element = element
+        self.intensity_scale = max(0.5, min(2.2, float(intensity_scale)))
+        self.is_ulti = is_ulti
+        self.duration = 3.6 if is_ulti else DEFAULT_EFFECT_DURATION
         now = time.monotonic()
         self.start_time = now
         self.last_update_time = now
@@ -71,14 +83,20 @@ class AREffectsEngine:
         self._bolts.clear()
         self._next_bolt_refresh = 0.0
 
-        if element == "Fire":
-            for _ in range(95):
+        count_mult = self.intensity_scale
+        if is_ulti:
+            for _ in range(135):
+                self._spawn_fire_particle(width, height, initial=True)
+            self._generate_lightning_bolts(width, height)
+            self._next_bolt_refresh = now + 0.09
+        elif element == "Fire":
+            for _ in range(int(85 * count_mult)):
                 self._spawn_fire_particle(width, height, initial=True)
         elif element == "Ice":
-            for _ in range(85):
+            for _ in range(int(80 * count_mult)):
                 self._spawn_ice_particle(width, height, initial=True)
         elif element == "Earth":
-            for _ in range(70):
+            for _ in range(int(65 * count_mult)):
                 self._spawn_earth_particle(width, height, initial=True)
         elif element == "Lightning":
             self._generate_lightning_bolts(width, height)
@@ -86,6 +104,8 @@ class AREffectsEngine:
 
     def clear(self) -> None:
         self.active_element = None
+        self.intensity_scale = 1.0
+        self.is_ulti = False
         self.particles.clear()
         self._bolts.clear()
 
@@ -106,7 +126,13 @@ class AREffectsEngine:
 
         h, w = output.shape[:2]
         prog = elapsed / self.duration
-        intensity = max(0.0, 1.0 - (prog ** 1.4))
+        intensity = max(0.0, 1.0 - (prog ** 1.4)) * min(1.6, self.intensity_scale)
+
+        if self.is_ulti:
+            output = self._render_earth(output, w, h, dt, elapsed, min(1.4, intensity))
+            self._render_fire(output, w, h, dt, elapsed, min(1.5, intensity))
+            self._render_lightning(output, w, h, now, elapsed, min(1.6, intensity))
+            return output
 
         element = self.active_element
         if element == "Fire":

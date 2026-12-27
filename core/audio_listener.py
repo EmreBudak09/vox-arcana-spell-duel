@@ -113,6 +113,7 @@ class AudioListenerThread(QThread):
 
     listening_started = Signal()
     partial_result = Signal(str)
+    pcm_captured = Signal(bytes)
     final_result = Signal(str)
     error_occurred = Signal(str)
     listening_stopped = Signal()
@@ -165,6 +166,7 @@ class AudioListenerThread(QThread):
             self.listening_started.emit()
             start_time = time.monotonic()
             recognized_text = ""
+            captured_chunks: list[bytes] = []
 
             with sd.RawInputStream(
                 samplerate=self.sample_rate,
@@ -180,6 +182,8 @@ class AudioListenerThread(QThread):
                         data = self._audio_queue.get(timeout=0.15)
                     except queue.Empty:
                         continue
+
+                    captured_chunks.append(data)
 
                     if recognizer.AcceptWaveform(data):
                         result_json = json.loads(recognizer.Result())
@@ -197,6 +201,8 @@ class AudioListenerThread(QThread):
                     final_json = json.loads(recognizer.FinalResult())
                     recognized_text = final_json.get("text", "").strip()
 
+            if captured_chunks:
+                self.pcm_captured.emit(b"".join(captured_chunks))
             self.final_result.emit(recognized_text)
         except Exception as exc:
             self.error_occurred.emit(f"Microphone / Vosk error: {exc}")

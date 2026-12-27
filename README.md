@@ -6,6 +6,20 @@
 
 ---
 
+## Screenshots
+
+### Grimoire Mode — English & Turkish (Live TR/EN Toggle)
+| English (`Ignis Maxima` — Fuzzy Match PASS) | Turkish (`Glacies Aegis` — Exact Match) |
+| :---: | :---: |
+| ![Grimoire English](docs/screenshots/grimoire_en.png) | ![Grimoire Turkish](docs/screenshots/grimoire_tr.png) |
+
+### Live AR Arena — Vocal Intensity CNN & 2-Player Duel Mode
+| Free Cast — Fire AR + Roar CNN (`1.5x`) | 2-Player Duel — Finish / Ulti Ready + Lightning AR |
+| :---: | :---: |
+| ![Arena Fire AR](docs/screenshots/arena_fire_ar.png) | ![Arena 2-Player Duel](docs/screenshots/arena_duel_ulti.png) |
+
+---
+
 ## Project Architecture
 
 ```text

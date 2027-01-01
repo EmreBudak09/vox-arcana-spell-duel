@@ -1,8 +1,8 @@
-"""Live webcam Arena widget with AR effects, Vocal CNN meter & 2-Player Duel Mode."""
+"""Live webcam Arena widget with AR effects, Vocal CNN, SFX & 2-Player Duel Mode."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 import cv2
 import numpy as np
@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -24,8 +25,16 @@ from PySide6.QtWidgets import (
 
 from core.ar_effects import AREffectsEngine
 from core.audio_listener import AudioListenerThread
-from core.duel_engine import DuelEngine, DuelTurnOutcome, is_ulti_incantation
+from core.duel_engine import (
+    TURN_TIME_LIMIT,
+    WIZARD_CLASSES,
+    DuelEngine,
+    DuelTurnOutcome,
+    is_ulti_incantation,
+)
+from core.history_db import DuelHistoryDB
 from core.i18n import I18n
+from core.sfx import SoundEffectsEngine
 from core.spell_matcher import SpellMatcher, SpellMatchResult
 from core.vocal_cnn import VocalIntensityAnalyzer, VocalIntensityResult
 from ui.styles import get_element_style
@@ -34,6 +43,7 @@ from ui.styles import get_element_style
 FRAME_WIDTH = 960
 FRAME_HEIGHT = 540
 ELEMENTS_ORDER = ["Fire", "Ice", "Lightning", "Earth", "Shadow"]
+CLASS_NAMES = list(WIZARD_CLASSES.keys())
 
 
 class ArenaWidget(QWidget):
@@ -45,6 +55,8 @@ class ArenaWidget(QWidget):
         matcher: SpellMatcher,
         i18n: I18n,
         voice_available: bool,
+        sfx: Optional[SoundEffectsEngine] = None,
+        history_db: Optional[DuelHistoryDB] = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -52,12 +64,21 @@ class ArenaWidget(QWidget):
         self.matcher = matcher
         self.i18n = i18n
         self.voice_available = voice_available
+        self.sfx = sfx or SoundEffectsEngine()
+        self.history_db = history_db
 
         self.effects = AREffectsEngine(duration=2.6)
         self.vocal_analyzer = VocalIntensityAnalyzer()
         self.duel = DuelEngine()
         self.submode: str = "free"  # "free" | "duel"
         self._last_pcm: bytes = b""
+        self._duel_recorded: bool = False
+
+        # 8-second turn timer
+        self.turn_time_remaining: float = TURN_TIME_LIMIT
+        self._turn_timer = QTimer(self)
+        self._turn_timer.setInterval(100)
+        self._turn_timer.timeout.connect(self._on_turn_timer_tick)
 
         self.capture: cv2.VideoCapture | None = None
         self.camera_available = False
@@ -116,7 +137,7 @@ class ArenaWidget(QWidget):
         self.vocal_bar = QProgressBar(objectName="VocalBar")
         self.vocal_bar.setRange(0, 100)
         self.vocal_bar.setValue(0)
-        self.vocal_bar.setMinimumWidth(190)
+        self.vocal_bar.setMinimumWidth(180)
         self.vocal_tier_label = QLabel("—", objectName="MetricValue")
         vocal_box.addWidget(self.vocal_title_label)
         vocal_box.addWidget(self.vocal_bar)
@@ -157,7 +178,7 @@ class ArenaWidget(QWidget):
 
         self.video_label = QLabel(objectName="ArenaVideo")
         self.video_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.video_label.setMinimumSize(620, 320)
+        self.video_label.setMinimumSize(620, 300)
         self.video_label.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -166,7 +187,7 @@ class ArenaWidget(QWidget):
 
         # Combat Log panel (visible in Duel mode)
         self.log_panel = QFrame(objectName="ArenaHudCard")
-        self.log_panel.setFixedWidth(250)
+        self.log_panel.setFixedWidth(255)
         log_layout = QVBoxLayout(self.log_panel)
         log_layout.setContentsMargins(10, 8, 10, 8)
         log_layout.setSpacing(6)
@@ -252,9 +273,12 @@ class ArenaWidget(QWidget):
 
     def _build_duel_bar(self) -> QFrame:
         bar = QFrame(objectName="DuelBar")
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(14, 8, 14, 8)
-        layout.setSpacing(14)
+        outer = QVBoxLayout(bar)
+        outer.setContentsMargins(14, 7, 14, 7)
+        outer.setSpacing(6)
+
+        row = QHBoxLayout()
+        row.setSpacing(14)
 
         # Player 1 (Blue)
         p1_col = QVBoxLayout()
@@ -290,30 +314,122 @@ class ArenaWidget(QWidget):
         p2_col.addLayout(p2_top)
         p2_col.addWidget(self.p2_hp_bar)
 
-        layout.addLayout(p1_col, stretch=2)
-        layout.addWidget(self.turn_badge)
-        layout.addLayout(p2_col, stretch=2)
+        row.addLayout(p1_col, stretch=2)
+        row.addWidget(self.turn_badge)
+        row.addLayout(p2_col, stretch=2)
+        outer.addLayout(row)
+
+        # Wizard Classes + 8-second Turn Timer row
+        meta_row = QHBoxLayout()
+        meta_row.setSpacing(8)
+
+        self.p1_class_lbl = QLabel("", objectName="SectionLabel")
+        self.p1_class_combo = QComboBox(objectName="ClassCombo")
+        for cls_name in CLASS_NAMES:
+            self.p1_class_combo.addItem(cls_name, cls_name)
+        self.p1_class_combo.setCurrentIndex(0)  # Pyromancer
+        self.p1_class_combo.currentIndexChanged.connect(
+            lambda _i: self._on_class_changed(1)
+        )
+
+        self.turn_timer_bar = QProgressBar(objectName="TurnTimerBar")
+        self.turn_timer_bar.setRange(0, int(TURN_TIME_LIMIT * 10))
+        self.turn_timer_bar.setValue(int(TURN_TIME_LIMIT * 10))
+        self.turn_timer_bar.setMinimumWidth(220)
+
+        self.p2_class_lbl = QLabel("", objectName="SectionLabel")
+        self.p2_class_combo = QComboBox(objectName="ClassCombo")
+        for cls_name in CLASS_NAMES:
+            self.p2_class_combo.addItem(cls_name, cls_name)
+        self.p2_class_combo.setCurrentIndex(1)  # Cryomancer
+        self.p2_class_combo.currentIndexChanged.connect(
+            lambda _i: self._on_class_changed(2)
+        )
+
+        meta_row.addWidget(self.p1_class_lbl)
+        meta_row.addWidget(self.p1_class_combo)
+        meta_row.addStretch(1)
+        meta_row.addWidget(self.turn_timer_bar)
+        meta_row.addStretch(1)
+        meta_row.addWidget(self.p2_class_lbl)
+        meta_row.addWidget(self.p2_class_combo)
+        outer.addLayout(meta_row)
+
         return bar
 
     # ------------------------------------------------------------------
     # Lifecycle & Sub-Mode Switching
     # ------------------------------------------------------------------
+    def _on_class_changed(self, player_id: int) -> None:
+        combo = self.p1_class_combo if player_id == 1 else self.p2_class_combo
+        cls_name = combo.currentData()
+        if cls_name:
+            self.duel.set_player_class(player_id, cls_name)
+
     def _switch_submode(self, submode: str) -> None:
         self.submode = submode
         is_duel = submode == "duel"
         self.duel_bar.setVisible(is_duel)
         self.log_panel.setVisible(is_duel)
+        if is_duel and not self.duel.is_over:
+            self._restart_turn_timer()
+        else:
+            self._turn_timer.stop()
         self._refresh_duel_hud()
+
+    def _restart_turn_timer(self) -> None:
+        self.turn_time_remaining = TURN_TIME_LIMIT
+        self._update_turn_timer_bar()
+        if self.submode == "duel" and not self.duel.is_over:
+            if not self._turn_timer.isActive():
+                self._turn_timer.start()
+
+    def _update_turn_timer_bar(self) -> None:
+        val = max(0, int(round(self.turn_time_remaining * 10)))
+        self.turn_timer_bar.setValue(val)
+        self.turn_timer_bar.setFormat(
+            self.i18n.t("turn_timer_label", sec=max(0.0, self.turn_time_remaining))
+        )
+        color = "#B57B00" if self.turn_time_remaining > 2.5 else "#C0392B"
+        self.turn_timer_bar.setStyleSheet(
+            "QProgressBar#TurnTimerBar { border: 1.5px solid #9E7C4F; border-radius: 6px; "
+            "background-color: #EAE0CA; text-align: center; color: #1F140B; "
+            "font-size: 11px; font-weight: bold; min-height: 16px; max-height: 16px; } "
+            f"QProgressBar#TurnTimerBar::chunk {{ background-color: {color}; border-radius: 4px; }}"
+        )
+
+    def _on_turn_timer_tick(self) -> None:
+        if self.submode != "duel" or self.duel.is_over:
+            self._turn_timer.stop()
+            return
+        self.turn_time_remaining = max(0.0, self.turn_time_remaining - 0.1)
+        self._update_turn_timer_bar()
+        if self.turn_time_remaining <= 0.0:
+            outcome = self.duel.expire_turn()
+            self.sfx.play("ko" if outcome.is_ko else "Earth")
+            if outcome.is_ko:
+                self._record_duel_if_needed()
+                self._turn_timer.stop()
+                self.feedback_label.setText(
+                    self.i18n.t("duel_victory_banner", winner=outcome.winner)
+                )
+            else:
+                self.turn_time_remaining = TURN_TIME_LIMIT
+                self._update_turn_timer_bar()
+            self._refresh_duel_hud()
 
     def start_arena(self) -> None:
         if self.capture is None:
             self._open_camera()
         if not self._frame_timer.isActive():
             self._frame_timer.start()
+        if self.submode == "duel" and not self.duel.is_over:
+            self._turn_timer.start()
         self._update_frame()
 
     def stop_arena(self) -> None:
         self._stop_listener()
+        self._turn_timer.stop()
         if self._frame_timer.isActive():
             self._frame_timer.stop()
         if self.capture is not None:
@@ -370,6 +486,13 @@ class ArenaWidget(QWidget):
         self.finish_banner.setText(t("duel_finish_banner"))
         self.p1_label.setText(t("duel_p1_label"))
         self.p2_label.setText(t("duel_p2_label"))
+        self.p1_class_lbl.setText(t("class_label_p1"))
+        self.p2_class_lbl.setText(t("class_label_p2"))
+
+        for idx, cls_name in enumerate(CLASS_NAMES):
+            label = self.i18n.class_label(cls_name)
+            self.p1_class_combo.setItemText(idx, label)
+            self.p2_class_combo.setItemText(idx, label)
 
         for el, btn in self.quick_buttons.items():
             btn.setText(self.i18n.element_name(el))
@@ -381,6 +504,7 @@ class ArenaWidget(QWidget):
 
         self._update_camera_pill()
         self._update_vocal_hud()
+        self._update_turn_timer_bar()
         self._refresh_duel_hud()
         self._refresh_feedback_text()
 
@@ -480,7 +604,6 @@ class ArenaWidget(QWidget):
         else:
             self.incoming_label.setVisible(False)
 
-        # Re-render combat log in active language
         lines: list[str] = []
         for key, kw in self.duel.combat_log[-14:]:
             fmt_kw = dict(kw)
@@ -502,17 +625,39 @@ class ArenaWidget(QWidget):
                 self.i18n.t(self.last_feedback_key, **self.last_feedback_kwargs)
             )
 
+    def _record_duel_if_needed(self) -> None:
+        if self._duel_recorded or not self.duel.is_over or self.history_db is None:
+            return
+        winner_id = self.duel.winner or 1
+        loser_id = self.duel.opponent_of(winner_id)
+        winner_state = self.duel.players[winner_id]
+        loser_state = self.duel.players[loser_id]
+        self.history_db.record_duel(
+            winner_name=f"Player {winner_id}",
+            winner_class=winner_state.wizard_class,
+            loser_hp=loser_state.hp,
+            total_turns=self.duel.turn_number,
+            top_spell=self.duel.top_spell(),
+            top_element=self.duel.top_element(),
+            highest_roar_score=self.duel.highest_roar_score,
+        )
+        self._duel_recorded = True
+
     # ------------------------------------------------------------------
     # Spell Casting & Duel Actions
     # ------------------------------------------------------------------
     def _reset_duel(self) -> None:
-        self.duel.reset()
+        c1 = self.p1_class_combo.currentData() or "Pyromancer"
+        c2 = self.p2_class_combo.currentData() or "Cryomancer"
+        self.duel.reset(p1_class=c1, p2_class=c2)
+        self._duel_recorded = False
         self.effects.clear()
         self.last_spell_name = ""
         self.last_element = ""
         self.last_confidence = 0.0
         self.last_feedback_key = "arena_ready_prompt"
         self.last_feedback_kwargs = {}
+        self._restart_turn_timer()
         self._refresh_duel_hud()
         self._refresh_feedback_text()
 
@@ -533,6 +678,9 @@ class ArenaWidget(QWidget):
             self.effects.trigger(
                 "Lightning", FRAME_WIDTH, FRAME_HEIGHT, intensity_scale=1.9, is_ulti=True
             )
+            self.sfx.play("ulti")
+            self._turn_timer.stop()
+            self._record_duel_if_needed()
             self.feedback_label.setText(
                 self.i18n.t("duel_victory_banner", winner=outcome.winner)
             )
@@ -613,7 +761,6 @@ class ArenaWidget(QWidget):
         self._apply_matched_spell(sample, 100.0, vocal)
 
     def _process_incantation(self, text: str, vocal: VocalIntensityResult) -> None:
-        # Check Ulti 3-word chant first in Duel mode
         if self.submode == "duel":
             is_ulti, _dist = is_ulti_incantation(text)
             if is_ulti:
@@ -653,12 +800,23 @@ class ArenaWidget(QWidget):
 
         if self.submode == "duel":
             outcome: DuelTurnOutcome = self.duel.cast_spell(spell, vocal)
-            self._refresh_duel_hud()
             if outcome.is_ko:
+                self.sfx.play("ko")
+                self._turn_timer.stop()
+                self._record_duel_if_needed()
+                self._refresh_duel_hud()
                 self.feedback_label.setText(
                     self.i18n.t("duel_victory_banner", winner=outcome.winner)
                 )
                 return
+            elif outcome.shield_absorbed > 0 or outcome.action_type == "shield":
+                self.sfx.play("shield")
+            else:
+                self.sfx.play(spell["element"])
+            self._restart_turn_timer()
+            self._refresh_duel_hud()
+        else:
+            self.sfx.play(spell["element"])
 
         self.last_feedback_key = "msg_arena_cast"
         self.last_feedback_kwargs = {

@@ -132,6 +132,7 @@ class AREffectsEngine:
             output = self._render_earth(output, w, h, dt, elapsed, min(1.4, intensity))
             self._render_fire(output, w, h, dt, elapsed, min(1.5, intensity))
             self._render_lightning(output, w, h, now, elapsed, min(1.6, intensity))
+            self._render_magic_circle(output, w, h, elapsed, min(1.5, intensity), "Lightning")
             return output
 
         element = self.active_element
@@ -146,6 +147,7 @@ class AREffectsEngine:
         elif element == "Shadow":
             self._render_shadow(output, w, h, elapsed, intensity)
 
+        self._render_magic_circle(output, w, h, elapsed, intensity, element)
         return output
 
     # ------------------------------------------------------------------
@@ -523,3 +525,56 @@ class AREffectsEngine:
             )
 
         cv2.addWeighted(frame, 1.0, ring_layer, 0.85, 0, frame)
+
+    def _render_magic_circle(
+        self,
+        frame: np.ndarray,
+        w: int,
+        h: int,
+        elapsed: float,
+        intensity: float,
+        element: str,
+    ) -> None:
+        """Render a brief rotating glowing geometric magic circle at center."""
+        palette_bgr = {
+            "Fire": (40, 120, 255),
+            "Ice": (255, 215, 110),
+            "Lightning": (255, 240, 95),
+            "Earth": (95, 195, 110),
+            "Shadow": (215, 85, 185),
+        }
+        color = palette_bgr.get(element, (180, 210, 255))
+        bright = (min(255, color[0] + 60), min(255, color[1] + 60), min(255, color[2] + 60))
+
+        # Scale up briefly at start and shrink slightly as it fades
+        base_r = int(min(w, h) * 0.24 * min(1.38, 0.85 + 0.35 * self.intensity_scale))
+        pulse = 1.0 + 0.08 * math.sin(elapsed * 8.0)
+        r = max(30, int(base_r * pulse))
+        cx, cy = w // 2, h // 2
+        angle = elapsed * (2.6 if self.is_ulti else 1.55)
+
+        layer = np.zeros_like(frame)
+        cv2.circle(layer, (cx, cy), r, color, 3, cv2.LINE_AA)
+        cv2.circle(layer, (cx, cy), int(r * 0.86), bright, 1, cv2.LINE_AA)
+        cv2.circle(layer, (cx, cy), int(r * 0.48), color, 2, cv2.LINE_AA)
+
+        # Two counter-rotating equilateral triangles (hexagram rune)
+        for sign in (1.0, -1.0):
+            pts = []
+            for k in range(3):
+                a = sign * angle + k * (2.0 * math.pi / 3.0)
+                pts.append([int(cx + math.cos(a) * r * 0.86), int(cy + math.sin(a) * r * 0.86)])
+            cv2.polylines(layer, [np.array(pts, np.int32)], True, bright, 2, cv2.LINE_AA)
+
+        # Outer rune ticks
+        for k in range(12):
+            a = -angle * 0.7 + k * (2.0 * math.pi / 12.0)
+            x1 = int(cx + math.cos(a) * r * 0.88)
+            y1 = int(cy + math.sin(a) * r * 0.88)
+            x2 = int(cx + math.cos(a) * r * 1.04)
+            y2 = int(cy + math.sin(a) * r * 1.04)
+            cv2.line(layer, (x1, y1), (x2, y2), color, 2, cv2.LINE_AA)
+
+        alpha = min(0.75, 0.58 * intensity)
+        if alpha > 0.04:
+            cv2.addWeighted(frame, 1.0, layer, alpha, 0, frame)

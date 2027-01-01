@@ -1,10 +1,14 @@
-# Offline speech models (large binary files)
+# Offline speech models & local databases/samples
 models/
+data/
+*.db
+*.pt
 
 # Python cache & bytecode
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
 
 # Environment & virtualenvs
 .env

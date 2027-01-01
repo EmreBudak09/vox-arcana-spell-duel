@@ -1,8 +1,10 @@
 # Vox Arcana — Offline Voice-Activated Spellcasting Duel
 
-**Vox Arcana** is an offline, voice-activated spellcasting duel desktop application built with **Python**, **PySide6**, **Vosk**, **OpenCV**, and **PyTorch**. Players study spells in a bilingual parchment Grimoire, practice phonetic pronunciation with fuzzy matching, unleash real-time AR spell effects over a live webcam feed, and battle in a local 2-player turn-based duel where vocal intensity scales spell damage.
+[![Tests](https://github.com/EmreBudak09/vox-arcana-spell-duel/actions/workflows/tests.yml/badge.svg)](https://github.com/EmreBudak09/vox-arcana-spell-duel/actions/workflows/tests.yml)
 
-> **Current Status:** Phase 3 complete (Final Phase) — *CNN Vocal Intensity Scaling, 2-Player Duel Engine & Ulti Finisher*
+**Vox Arcana** is an offline, voice-activated spellcasting duel desktop application built with **Python**, **PySide6**, **Vosk**, **OpenCV**, **PyTorch**, and **SQLite**. Players study spells in a bilingual parchment Grimoire, practice phonetic pronunciation with fuzzy matching, unleash real-time AR spell effects over a live webcam feed, and battle in a local 2-player turn-based duel where vocal intensity scales spell damage.
+
+> **Current Status:** Phase 4 complete — *Procedural SFX, Wizard Classes, Turn Timer, Magic Circle AR, SQLite History, CNN Trainer & GitHub Actions CI*
 
 ---
 
@@ -80,6 +82,34 @@ vox-arcana-spell-duel/
 - **Finish Bar & Unblockable Ulti:**
   - When a player's HP drops below **25%**, the glowing **FINISH / ULTI READY!** banner activates for their opponent.
   - Speaking or typing the 3-word Ulti chant **`"Ignis Maxima Fulmen"`** (or clicking **Cast Ulti!**) triggers an unblockable combined AR finisher, ending the match with a **K.O. / Victory** overlay and **New Duel** button.
+
+### Phase 4 — Procedural SFX, Gameplay Depth, SQLite History, CNN Trainer & CI
+- **Procedural Sound Effects (`core/sfx.py`)**: synthesized in-memory NumPy audio played asynchronously via `sounddevice` (Fire whoosh, Ice chime, Lightning crack, Earth rumble, Shadow hum, Shield block, Ulti explosion, K.O. fanfare, and Grimoire page turn) with a **🔊 SFX / 🔇 Muted** toggle in the header.
+- **Wizard Classes & 8-Second Turn Timer (`core/duel_engine.py`, `ui/arena_window.py`)**:
+  - Choose between **Pyromancer**, **Cryomancer**, **Stormcaller**, **Geomancer**, and **Shadowmancer** before/during duels (`+15%` matching-element attack bonus, `+10%` extra damage taken from weak-element attacks).
+  - Live **8-second countdown bar** during Duel Mode; running out of time triggers **5 HP** fizzle backlash and passes the turn.
+- **Magic Circle AR Overlay (`core/ar_effects.py`)**: rotating glowing geometric rune circle colored by the cast element and scaled by vocal intensity / Ulti.
+- **SQLite Duel History & Leaderboard (`core/history_db.py`, `ui/history_dialog.py`)**: local `data/vox_arcana.db` (gitignored) storing completed duels, accessible via the **🏆 History** header button with aggregate stats (Total Duels, Highest Roar Score, Most Used Element).
+- **Standalone CNN Trainer (`scripts/train_vocal_cnn.py`)**: train `VocalIntensityCNN` using either synthetic Mel-spectrogram patches (`--synthetic`) or your own microphone recordings (`--record`).
+- **Automated Unit Tests & CI (`tests/`, `.github/workflows/tests.yml`)**: `pytest` suite covering pure core logic (`spell_matcher`, `duel_engine`, `vocal_cnn`, `history_db`), automatically run on push/PR to `main`.
+
+---
+
+## Testing & CNN Training
+
+### Run Unit Tests
+```bash
+pytest -v
+```
+
+### Train VocalIntensityCNN
+```bash
+# Quick synthetic pipeline check (saves assets/vocal_cnn.pt)
+python scripts/train_vocal_cnn.py --synthetic --epochs 6
+
+# Record your own Whisper / Normal / Roar clips and train
+python scripts/train_vocal_cnn.py --record --samples-per-class 5 --epochs 12
+```
 
 ---
 

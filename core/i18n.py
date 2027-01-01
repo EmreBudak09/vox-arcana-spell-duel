@@ -167,6 +167,35 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "duel_log_ulti_locked": "P{actor}: Ulti locked until opponent HP < {threshold}%.",
         "duel_log_match_over": "Duel already finished! Winner: P{winner}.",
+        # Phase 4: SFX, Wizard Classes, Turn Timer, History/Leaderboard
+        "sfx_on": "🔊 SFX",
+        "sfx_off": "🔇 Muted",
+        "sfx_toggle_tooltip": "Mute or unmute procedural sound effects",
+        "history_btn": "🏆 History",
+        "history_title": "Vox Arcana — Duel History & Leaderboard",
+        "history_total_duels": "TOTAL DUELS: {count}",
+        "history_max_roar": "HIGHEST ROAR: {score:.0%}",
+        "history_top_element": "TOP ELEMENT: {element}",
+        "history_empty": "No completed duels recorded yet. Finish a 2-Player Duel to appear here!",
+        "history_clear_btn": "Clear History",
+        "history_close_btn": "Close",
+        "history_col_time": "Time",
+        "history_col_winner": "Winner",
+        "history_col_class": "Class",
+        "history_col_loser_hp": "Loser HP",
+        "history_col_turns": "Turns",
+        "history_col_spell": "Top Spell",
+        "history_col_roar": "Roar Score",
+        "class_label_p1": "P1 Class:",
+        "class_label_p2": "P2 Class:",
+        "class_Pyromancer": "Pyromancer (+15% Fire)",
+        "class_Cryomancer": "Cryomancer (+15% Ice)",
+        "class_Stormcaller": "Stormcaller (+15% Lightning)",
+        "class_Geomancer": "Geomancer (+15% Earth)",
+        "class_Shadowmancer": "Shadowmancer (+15% Shadow)",
+        "turn_timer_label": "TURN TIMER: {sec:.1f}s",
+        "duel_log_timeout": "TIME UP! P{actor} fizzled (-{damage} HP backlash). Turn passes!",
+        "duel_log_timeout_ko": "TIME UP! P{actor} collapsed from backlash (-{damage} HP). P{winner} wins!",
     },
     "tr": {
         # Window & Header
@@ -309,6 +338,35 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "duel_log_ulti_locked": "O{actor}: Rakip canı %{threshold} altına inmeden Ulti kilitli.",
         "duel_log_match_over": "Düello bitti! Kazanan: O{winner}.",
+        # Phase 4: SFX, Wizard Classes, Turn Timer, History/Leaderboard
+        "sfx_on": "🔊 Ses",
+        "sfx_off": "🔇 Sessiz",
+        "sfx_toggle_tooltip": "Ses efektlerini aç veya kapat",
+        "history_btn": "🏆 Geçmiş",
+        "history_title": "Vox Arcana — Düello Geçmişi & Liderlik Tablosu",
+        "history_total_duels": "TOPLAM DÜELLO: {count}",
+        "history_max_roar": "EN YÜKSEK KÜKREME: %{score:.0%}",
+        "history_top_element": "EN ÇOK KULLANILAN: {element}",
+        "history_empty": "Henüz tamamlanmış düello yok. Burada görünmek için bir 2 Oyunculu Düello bitirin!",
+        "history_clear_btn": "Geçmişi Temizle",
+        "history_close_btn": "Kapat",
+        "history_col_time": "Tarih",
+        "history_col_winner": "Kazanan",
+        "history_col_class": "Sınıf",
+        "history_col_loser_hp": "Rakip Can",
+        "history_col_turns": "Tur",
+        "history_col_spell": "En Çok Büyü",
+        "history_col_roar": "Kükreme Puanı",
+        "class_label_p1": "O1 Sınıf:",
+        "class_label_p2": "O2 Sınıf:",
+        "class_Pyromancer": "Ateş Büyücüsü (+%15 Ateş)",
+        "class_Cryomancer": "Buz Büyücüsü (+%15 Buz)",
+        "class_Stormcaller": "Fırtına Çağırıcı (+%15 Yıldırım)",
+        "class_Geomancer": "Toprak Büyücüsü (+%15 Toprak)",
+        "class_Shadowmancer": "Gölge Büyücüsü (+%15 Gölge)",
+        "turn_timer_label": "TUR SÜRESİ: {sec:.1f}sn",
+        "duel_log_timeout": "SÜRE DOLDU! O{actor} büyüyü kaçırdı (-{damage} CAN geri tepme). Sıra geçti!",
+        "duel_log_timeout_ko": "SÜRE DOLDU! O{actor} geri tepmeden yenildi (-{damage} CAN). O{winner} kazandı!",
     },
 }
 
@@ -346,3 +404,6 @@ class I18n:
         if self.lang == "en":
             return spell.get("pronunciation_en") or spell.get("pronunciation_tr", "")
         return spell.get("pronunciation_tr") or spell.get("pronunciation_en", "")
+
+    def class_label(self, wizard_class: str) -> str:
+        return self.t(f"class_{wizard_class}")

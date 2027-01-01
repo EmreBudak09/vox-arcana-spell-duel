@@ -2,5 +2,6 @@
 
 from .grimoire_window import GrimoireWindow
 from .arena_window import ArenaWidget
+from .history_dialog import HistoryDialog
 
-__all__ = ["GrimoireWindow", "ArenaWidget"]
+__all__ = ["GrimoireWindow", "ArenaWidget", "HistoryDialog"]

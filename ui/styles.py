@@ -521,4 +521,57 @@ QPlainTextEdit#CombatLog {
     font-family: "Consolas", "Segoe UI", monospace;
     padding: 4px;
 }
+
+/* Phase 4: Turn Timer, Class Selectors, History Dialog */
+QProgressBar#TurnTimerBar {
+    border: 1.5px solid #9E7C4F;
+    border-radius: 6px;
+    background-color: #EAE0CA;
+    text-align: center;
+    color: #1F140B;
+    font-size: 11px;
+    font-weight: bold;
+    min-height: 16px;
+    max-height: 16px;
+}
+QProgressBar#TurnTimerBar::chunk {
+    background-color: #B57B00;
+    border-radius: 4px;
+}
+
+QComboBox#ClassCombo {
+    background-color: #FFFDF8;
+    color: #23160D;
+    border: 1.5px solid #A88A5E;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: bold;
+    min-width: 155px;
+}
+QComboBox#ClassCombo:focus {
+    border: 2px solid #8A5A1A;
+}
+
+QDialog#HistoryDialog {
+    background-color: #E7DCC6;
+    color: #2B1D12;
+}
+
+QTableWidget#HistoryTable {
+    background-color: #FBF6EA;
+    color: #23160D;
+    gridline-color: #D5C1A1;
+    border: 1.5px solid #B59569;
+    border-radius: 8px;
+    font-size: 12px;
+}
+QHeaderView::section {
+    background-color: #3D2718;
+    color: #FAF4E6;
+    padding: 6px;
+    border: 1px solid #23150B;
+    font-weight: bold;
+    font-size: 11px;
+}
 """

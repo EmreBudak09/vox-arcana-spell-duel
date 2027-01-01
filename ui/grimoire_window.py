@@ -25,9 +25,12 @@ from PySide6.QtWidgets import (
 )
 
 from core.audio_listener import AudioListenerThread, check_voice_availability
+from core.history_db import DuelHistoryDB
 from core.i18n import I18n
+from core.sfx import SoundEffectsEngine
 from core.spell_matcher import SpellMatcher, SpellMatchResult
 from ui.arena_window import ArenaWidget
+from ui.history_dialog import HistoryDialog
 from ui.styles import GRIMOIRE_QSS, get_element_style
 
 ELEMENTS = ["All", "Fire", "Ice", "Lightning", "Earth", "Shadow"]
@@ -52,6 +55,8 @@ class GrimoireWindow(QMainWindow):
         self.setStyleSheet(GRIMOIRE_QSS)
 
         self.i18n = I18n(lang="en")
+        self.sfx = SoundEffectsEngine()
+        self.history_db = DuelHistoryDB()
         self.all_spells: list[dict[str, Any]] = load_spells(spells_path)
         self.filtered_spells: list[dict[str, Any]] = list(self.all_spells)
         self.current_index: int = 0
@@ -87,6 +92,8 @@ class GrimoireWindow(QMainWindow):
             matcher=self.matcher,
             i18n=self.i18n,
             voice_available=self.voice_available,
+            sfx=self.sfx,
+            history_db=self.history_db,
             parent=self,
         )
         self.stack.addWidget(self.grimoire_page)
@@ -126,6 +133,20 @@ class GrimoireWindow(QMainWindow):
         self.mode_group.addButton(self.arena_mode_btn)
         header.addWidget(self.grimoire_mode_btn)
         header.addWidget(self.arena_mode_btn)
+
+        # History / Leaderboard button
+        self.history_btn = QPushButton("", objectName="ModeBtn")
+        self.history_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.history_btn.clicked.connect(self._on_open_history)
+        header.addWidget(self.history_btn)
+
+        # SFX mute/unmute toggle
+        self.sfx_toggle_btn = QPushButton("", objectName="ModeBtn")
+        self.sfx_toggle_btn.setCheckable(True)
+        self.sfx_toggle_btn.setChecked(True)
+        self.sfx_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.sfx_toggle_btn.clicked.connect(self._on_toggle_sfx)
+        header.addWidget(self.sfx_toggle_btn)
 
         # Language toggle (TR / EN)
         self.lang_toggle_btn = QPushButton("EN / TR", objectName="LangToggleBtn")
@@ -439,6 +460,15 @@ class GrimoireWindow(QMainWindow):
         self.i18n.toggle()
         self.retranslate_ui()
 
+    def _on_toggle_sfx(self) -> None:
+        muted = self.sfx.toggle_mute()
+        self.sfx_toggle_btn.setChecked(not muted)
+        self.sfx_toggle_btn.setText(self.i18n.t("sfx_off" if muted else "sfx_on"))
+
+    def _on_open_history(self) -> None:
+        dialog = HistoryDialog(self.history_db, self.i18n, parent=self)
+        dialog.exec()
+
     def _switch_mode(self, mode: str) -> None:
         if mode == self.current_mode:
             return
@@ -464,6 +494,9 @@ class GrimoireWindow(QMainWindow):
 
         self.grimoire_mode_btn.setText(t("mode_grimoire"))
         self.arena_mode_btn.setText(t("mode_arena"))
+        self.history_btn.setText(t("history_btn"))
+        self.sfx_toggle_btn.setText(t("sfx_off" if self.sfx.muted else "sfx_on"))
+        self.sfx_toggle_btn.setToolTip(t("sfx_toggle_tooltip"))
         self.lang_toggle_btn.setText("🇹🇷 TR" if self.i18n.lang == "en" else "🇬🇧 EN")
         self.lang_toggle_btn.setToolTip(t("lang_toggle_tooltip"))
 
@@ -705,6 +738,7 @@ class GrimoireWindow(QMainWindow):
             self._stop_listener_if_running()
             self.current_index -= 1
             self.sim_input.clear()
+            self.sfx.play("page_turn")
             self._render_current_spell()
 
     def _go_next(self) -> None:
@@ -714,6 +748,7 @@ class GrimoireWindow(QMainWindow):
             self._stop_listener_if_running()
             self.current_index += 1
             self.sim_input.clear()
+            self.sfx.play("page_turn")
             self._render_current_spell()
 
     def _on_check_simulated_text(self) -> None:
